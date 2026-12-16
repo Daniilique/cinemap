@@ -1,32 +1,6 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import fs from 'fs';
-
-const PICKS = {
-  fr: { movies: [{ id: 'm1', title: 'Amélie', year: '2001', director: 'Jean-Pierre Jeunet', posterUrl: '' }], favoriteId: 'm1' },
-  jp: { movies: [{ id: 'm2', title: 'Spirited Away', year: '2001', director: 'Hayao Miyazaki', posterUrl: '' }], favoriteId: 'm2' },
-};
-
-// Open the app with the welcome popup skipped and optional picks pre-loaded
-async function openApp(page: Page, picks: Record<string, unknown> = {}) {
-  await page.addInitScript((seed) => {
-    localStorage.setItem('onboarding-seen', '1');
-    for (const [code, data] of Object.entries(seed)) {
-      localStorage.setItem('movie:' + code, JSON.stringify(data));
-    }
-  }, picks);
-  await page.goto('/');
-  await expect(page.locator('#map-svg')).toBeVisible();
-}
-
-// Accept every confirm/alert and record their messages
-function acceptDialogs(page: Page) {
-  const messages: string[] = [];
-  page.on('dialog', async (d) => {
-    messages.push(d.message());
-    await d.accept();
-  });
-  return messages;
-}
+import { openApp, acceptDialogs, PICKS } from './helpers';
 
 test('export downloads all picks as JSON', async ({ page }) => {
   await openApp(page, PICKS);
