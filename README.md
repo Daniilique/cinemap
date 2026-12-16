@@ -1,5 +1,7 @@
 # 🗺️ CINEMAP
 
+[![tests](https://github.com/Daniilique/cinemap/actions/workflows/test.yml/badge.svg)](https://github.com/Daniilique/cinemap/actions/workflows/test.yml)
+
 **A film for every country in the world.**
 
 Think of those scratch-off travel maps people use to mark every country they've visited — this is that, but for movies. Pick one film to represent each country, add as many as you want, star your favorite to show it on the map, and fill in your own personal map of world cinema.
@@ -24,7 +26,7 @@ Think of those scratch-off travel maps people use to mark every country they've 
 
 ## How it works
 
-This is a single self-contained HTML file plus one data file — no backend, no build step, no dependencies to install.
+The app itself is a single self-contained HTML file plus one data file — no backend, no build step.
 
 - **The local film database** (`movies.jsonl.gz`) is fetched once when the app loads and decompressed natively in your browser. It's what makes search instant and lets country matches be genuinely verified rather than guessed.
 - **Your picks are stored locally in your browser** (`localStorage`), not on a server. They're yours, and they stay on your device unless you export them.
@@ -32,9 +34,42 @@ This is a single self-contained HTML file plus one data file — no backend, no 
 
 ## Running it yourself
 
-There's nothing to install. Either:
-- Open `index.html` directly in any browser (with `movies.jsonl.gz` sitting in the same folder), or
+Nothing to install to use the app. Either:
+
+- Serve the folder with any static server (e.g. `npx http-server .`) and open it in your browser — the film database is loaded with `fetch`, which most browsers block on `file://` pages, or
 - Fork this repo and enable GitHub Pages (Settings → Pages → Deploy from a branch → `main` → `/root`) to host your own copy
+
+## Testing
+
+End-to-end tests are written with [Playwright](https://playwright.dev/) and TypeScript, and run automatically on every push and pull request via GitHub Actions.
+
+```bash
+npm install
+npx playwright install chromium
+npm test          # headless run
+npm run test:ui   # interactive Playwright UI
+```
+
+Playwright starts a local static server for the app automatically (see `playwright.config.ts`).
+
+Current coverage:
+
+- First-visit welcome popup and dismissal persistence
+- World map rendering
+- Opening a country and the add-film form
+- Saving a custom film to `localStorage` and surviving a reload
+- Instant search against the bundled local film database
+
+## Project structure
+
+```
+├── index.html                  # the whole app (HTML, CSS, JS)
+├── movies.jsonl.gz             # bundled TMDB-derived film database (~250k films)
+├── tests/
+│   └── smoke.spec.ts           # Playwright E2E tests
+├── playwright.config.ts
+└── .github/workflows/test.yml  # CI: runs tests on push / PR
+```
 
 ## Credits & licensing
 
