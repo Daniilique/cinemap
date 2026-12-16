@@ -7,8 +7,48 @@ export const PICKS: Picks = {
   jp: { movies: [{ id: 'm2', title: 'Spirited Away', year: '2001', director: 'Hayao Miyazaki', posterUrl: '' }], favoriteId: 'm2' },
 };
 
-// Open the app with the welcome popup skipped and optional picks pre-loaded
+// 1×1 transparent PNG, used as a fake poster
+const PNG_1PX = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64'
+);
+
+// Cross-origin fetch() needs this even for mocked responses
+const CORS = { 'Access-Control-Allow-Origin': '*' };
+
+export const WIKI_DIRECTOR = 'Mathieu Kassovitz';
+export const WIKI_EXTRACT =
+  `La Haine is a 1995 French drama film directed by ${WIKI_DIRECTOR}.`;
+
+// Block everything external, then mock the services the app uses.
+// Routes registered later take priority, so the catch-all goes first.
+export async function mockNetwork(page: Page) {
+  await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
+
+  await page.route('https://image.tmdb.org/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX, headers: CORS })
+  );
+
+  await page.route(/wikipedia\.org\/w\/api\.php/, (route) =>
+    route.fulfill({ json: { query: { search: [{ title: 'La Haine' }] } }, headers: CORS })
+  );
+
+  await page.route(/wikipedia\.org\/api\/rest_v1\/page\/summary\//, (route) =>
+    route.fulfill({
+      headers: CORS,
+      json: {
+        title: 'La Haine',
+        description: '1995 film by Mathieu Kassovitz',
+        extract: WIKI_EXTRACT,
+        thumbnail: { source: 'https://image.tmdb.org/t/p/w342/fake.jpg' },
+      },
+    })
+  );
+}
+
+// Open the app (offline, mocked) with the welcome popup skipped and optional picks pre-loaded
 export async function openApp(page: Page, picks: Picks = {}) {
+  await mockNetwork(page);
   await page.addInitScript((seed) => {
     localStorage.setItem('onboarding-seen', '1');
     for (const [code, data] of Object.entries(seed)) {

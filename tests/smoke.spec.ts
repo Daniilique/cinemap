@@ -1,13 +1,8 @@
-import { test, expect, Page } from '@playwright/test';
-
-// Skip the welcome popup for all tests (except the one that tests it)
-async function openApp(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('onboarding-seen', '1'));
-  await page.goto('/');
-  await expect(page.locator('#map-svg')).toBeVisible();
-}
+import { test, expect } from '@playwright/test';
+import { openApp, mockNetwork } from './helpers';
 
 test('welcome popup shows on first visit and can be dismissed', async ({ page }) => {
+  await mockNetwork(page);
   await page.goto('/');
   const welcome = page.locator('#welcome-overlay');
   await expect(welcome).toHaveClass(/open/);
@@ -35,6 +30,7 @@ test('clicking a country opens the add-film modal', async ({ page }) => {
   await expect(page.locator('#f-title')).toBeVisible();
   await expect(page.locator('#f-title')).toBeFocused();
 });
+
 test('custom film is saved and survives a reload', async ({ page }) => {
   await openApp(page);
   await page.locator('#map-svg #fr path.mainland').click();
@@ -61,8 +57,8 @@ test('search suggests films from the local database', async ({ page }) => {
   await page.locator('#modal-overlay')
     .getByRole('button', { name: 'Add film', exact: true }).click();
 
-  await page.locator('#f-title').fill('Amélie');
+  await page.locator('#f-title').fill('La Haine');
   const firstHit = page.locator('#suggest-dropdown .suggest-item').first();
   await expect(firstHit).toBeVisible({ timeout: 15_000 });
-  await expect(firstHit).toContainText('Amélie');
+  await expect(firstHit).toContainText('La Haine');
 });
