@@ -27,7 +27,7 @@ Think of those scratch-off travel maps people use to mark every country they've 
 
 The app itself is a single self-contained HTML file plus one data file — no backend, no build step.
 
-- **The local film database** (`movies.jsonl.gz`) is fetched once when the app loads and decompressed natively in your browser. It's what makes search instant and lets country matches be genuinely verified rather than guessed.
+- **The local film database** (`movies.jsonl.gz`) downloads in the background once the page is idle, and is decompressed and searched in a Web Worker so the page never stalls. It's what makes search instant and lets country matches be genuinely verified rather than guessed.
 - **Your picks are stored locally in your browser** (`localStorage`), not on a server. They're yours, and they stay on your device unless you export them.
 - **Posters/directors for anything outside the local database** — or as a fallback — come from Wikipedia (no key needed) or OMDb (optional free key, unlocks real IMDb-sourced data). This part needs an internet connection.
 
@@ -35,7 +35,7 @@ The app itself is a single self-contained HTML file plus one data file — no ba
 
 Nothing to install to use the app. Either:
 
-- Serve the folder with any static server (e.g. `npx http-server .`) and open it in your browser — the film database is loaded with `fetch`, which most browsers block on `file://` pages, or
+- Serve the folder with any static server (e.g. `npm start`, which serves it at http://localhost:4173) and open it in your browser — the film database is loaded with `fetch`, which most browsers block on `file://` pages, or
 - Fork this repo and enable GitHub Pages (Settings → Pages → Deploy from a branch → `main` → `/root`) to host your own copy
 
 ## Testing
@@ -51,21 +51,17 @@ npm run test:ui   # interactive Playwright UI
 
 Playwright starts a local static server for the app automatically (see `playwright.config.ts`).
 
-Current coverage:
-
-- First-visit welcome popup and dismissal persistence
-- World map rendering
-- Opening a country and the add-film form
-- Saving a custom film to `localStorage` and surviving a reload
-- Instant search against the bundled local film database
+The spec files are being rewritten. Until they're back, `npm test` passes with no tests. Shared setup lives in `tests/helpers.ts` (offline network mocks, pre-seeded picks, waiting for the film database), and the planned cases are in `tests/test-cases.csv`, ready to import into Jira.
 
 ## Project structure
 
 ```
 ├── index.html                  # the whole app (HTML, CSS, JS)
+├── favicon.png
 ├── movies.jsonl.gz             # bundled TMDB-derived film database (~250k films)
 ├── tests/
-│   └── smoke.spec.ts           # Playwright E2E tests
+│   ├── helpers.ts              # shared Playwright setup (network mocks, seeded picks)
+│   └── test-cases.csv          # test plan, importable into Jira
 ├── playwright.config.ts
 └── .github/workflows/test.yml  # CI: runs tests on push / PR
 ```
@@ -78,4 +74,4 @@ Current coverage:
 
 ## Support this project
 
-If you like it, there's a small donation link in the footer of the site. No pressure — just there if you want to.
+If you like it, there's a small donation link in the About sheet (the ⓘ button). No pressure — just there if you want to.

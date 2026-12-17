@@ -9,4 +9,6 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
   },
   retries: process.env.CI ? 1 : 0,
+  // CI uploads playwright-report/ when tests fail; locally a plain list is enough
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
 });

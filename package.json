@@ -1,10 +1,12 @@
 {
   "name": "cinemap",
   "version": "1.0.0",
-  "description": "**A film for every country in the world.**",
-  "main": "index.js",
+  "private": true,
+  "description": "A film for every country in the world: a single-page world map where you pick a film for each country.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "http-server -p 4173 -s .",
+    "test": "playwright test --pass-with-no-tests",
+    "test:ui": "playwright test --ui"
   },
   "keywords": [],
   "author": "",

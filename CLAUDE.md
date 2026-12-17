@@ -12,14 +12,14 @@ CINEMAP: a static, no-build web app where users pick a film for each country on 
 npm install
 npx playwright install chromium
 
-npx http-server -p 4173 -s .               # serve locally (fetch of movies.jsonl.gz fails on file://)
-npx playwright test                        # run all E2E tests (auto-starts http-server on :4173)
+npm start                                  # serve locally on :4173 (fetch of movies.jsonl.gz fails on file://)
+npm test                                   # run all E2E tests (auto-starts http-server on :4173)
+npm run test:ui                            # interactive runner
 npx playwright test tests/<file>.spec.ts   # one file
 npx playwright test -g "favourite"         # tests matching a title
-npx playwright test --ui                   # interactive runner
 ```
 
-`package.json` has no real `test` / `test:ui` scripts yet, even though the README mentions `npm test`. Use `npx playwright test` directly, as CI does (`.github/workflows/test.yml`, Node 22, Chromium only, 1 retry on CI, `--pass-with-no-tests` while the suite is being rewritten). There is no linter or type-check step.
+`npm test` runs `playwright test --pass-with-no-tests` while the suite is being rewritten (drop the flag once specs exist). CI (`.github/workflows/test.yml`, Node 22, Chromium only, 1 retry) runs `npm test` and uploads the HTML report on failure. There is no linter or type-check step.
 
 ## Architecture of `index.html`
 
