@@ -246,8 +246,6 @@
     #map-svg [id]:hover { fill: color-mix(in srgb, var(--map-filled) 35%, var(--map-empty)); }
     #map-svg [id].has-movie:hover { fill: var(--accent-press); }
   }
-  /* groups carry an id too; keep their own paint off so children decide */
-  #map-svg g[id] { stroke: none; }
 
   /* Floating map controls: frosted material over the map */
   .zoom-controls {
@@ -348,6 +346,18 @@
   }
   .io-btn svg { width: 14px; height: 14px; }
   @media (hover: hover) and (pointer: fine) { .io-btn:hover { background: var(--surface-2); } }
+  .io-btn.io-danger { color: var(--accent-text); }
+  .io-btn:disabled { opacity: .45; cursor: default; }
+  @media (hover: hover) and (pointer: fine) { .io-btn.io-danger:not(:disabled):hover { background: var(--accent-soft); border-color: var(--accent); } }
+
+  /* --- Destructive confirmation (reset) --- */
+  .confirm-card { width: min(94vw, 400px); padding: 26px 24px 20px; }
+  .confirm-title { margin: 0 0 8px; font: 600 20px/1.25 var(--font-display); letter-spacing: -0.02em; color: var(--text); }
+  .confirm-text { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+  .confirm-text strong { color: var(--text); font-weight: 600; }
+  .confirm-actions { display:flex; gap: 8px; margin-top: 18px; }
+  .confirm-actions button { flex: 1; }
+  .confirm-export { background: none; border: none; padding: 0; color: var(--accent-text); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 
   /* ===================== MODAL (centered on desktop, bottom sheet on phones) ===================== */
   .modal-overlay {
@@ -1046,6 +1056,7 @@
     <div class="data-io">
       <button type="button" class="io-btn" onclick="exportPicksJSON()" aria-label="Export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Export</button>
       <button type="button" class="io-btn" onclick="document.getElementById('import-file-input').click()" aria-label="Import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Import</button>
+      <button type="button" class="io-btn io-danger" id="reset-btn" onclick="openResetConfirm()" aria-label="Reset" title="Remove every pick from the map and list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>Reset</button>
       <input type="file" id="import-file-input" accept="application/json" style="display:none;" onchange="importPicksJSON(event)">
     </div>
     <span class="footer-note">Your picks are saved in this browser. Export a backup to move them.</span>
@@ -1055,6 +1066,18 @@
 
 <div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this) closeModal()">
   <div class="modal-card" id="modal-card"></div>
+</div>
+
+<div class="modal-overlay" id="reset-overlay" onclick="if(event.target===this) closeResetConfirm()">
+  <div class="welcome-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-text">
+    <h2 class="confirm-title" id="reset-title">Reset your map?</h2>
+    <p class="confirm-text" id="reset-text">This removes <strong id="reset-summary">all your films</strong> from the map and list in this browser. It can’t be undone.</p>
+    <p class="confirm-text">Want to keep a copy? <button type="button" class="confirm-export" onclick="exportPicksJSON()">Export a backup first</button>.</p>
+    <div class="confirm-actions">
+      <button type="button" class="btn-secondary" id="reset-cancel" onclick="closeResetConfirm()">Cancel</button>
+      <button type="button" class="btn-primary" id="reset-confirm" onclick="resetAllPicks()">Reset map</button>
+    </div>
+  </div>
 </div>
 
 <div class="modal-overlay" id="welcome-overlay" onclick="if(event.target===this) dismissWelcome()">
@@ -1542,15 +1565,18 @@ function normalizeCountryData(raw) {
   else if (raw.title) movies = [raw]; // legacy single-movie shape
   else return null;
 
+  const str = v => (v == null ? '' : String(v)).trim();
+  const seenIds = new Set();
   movies = movies
-    .filter(m => m && m.title)
-    .map(m => ({
-      id: m.id || makeMovieId(),
-      title: m.title,
-      year: m.year || '',
-      director: m.director || '',
-      posterUrl: m.posterUrl || ''
-    }));
+    .filter(m => m && typeof m === 'object' && str(m.title))
+    .map(m => {
+      // ids are interpolated into inline onclick handlers, so only allow a safe token, and
+      // keep them unique within the country.
+      let id = /^[A-Za-z0-9_-]{1,64}$/.test(str(m.id)) ? str(m.id) : makeMovieId();
+      if (seenIds.has(id)) id = makeMovieId();
+      seenIds.add(id);
+      return { id, title: str(m.title), year: str(m.year), director: str(m.director), posterUrl: str(m.posterUrl) };
+    });
   if (!movies.length) return null;
 
   let favoriteId = raw.favoriteId;
@@ -1585,6 +1611,8 @@ function updateProgress() {
   count.textContent = picked;
   document.getElementById('progress-total').textContent = total;
   document.getElementById('progress-fill').style.width = (picked / total * 100).toFixed(2) + '%';
+  const resetBtn = document.getElementById('reset-btn');
+  if (resetBtn) resetBtn.disabled = picked === 0;
 }
 
 function paintMap() {
@@ -1634,7 +1662,7 @@ function renderListView(filterQuery) {
 
       if (movie) {
         const posterStyle = hasPoster
-          ? ' style="background-image: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.9) 100%), url(&quot;' + escapeAttr(movie.posterUrl) + '&quot;);"'
+          ? ' style="background-image: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.9) 100%), url(&quot;' + escapeAttr(cssUrl(movie.posterUrl)) + '&quot;);"'
           : '';
         const backMeta = (movie.year || '') + (movie.director ? (movie.year ? ' · ' : '') + movie.director : '');
         html += '<div class="list-row picked' + (hasPoster ? ' has-poster' : '') + '" title="' + escapeAttr(tooltip) + '" onclick="openModal(\'' + code + '\')">';
@@ -1667,6 +1695,11 @@ function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function escapeAttr(s) { return escapeHtml(s); }
+// For a URL placed inside CSS url("…") in a style attribute: percent-encode the characters that
+// could end the string or the url() token. data: URLs (base64) never contain them.
+function cssUrl(u) {
+  return String(u || '').replace(/["'()\\\s<>]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
+}
 
 /* ---------------- Modal ---------------- */
 
@@ -1751,6 +1784,9 @@ function renderFormView(code, editId) {
   const existing = editId ? getMovies(code).find(m => m.id === editId) : null;
   const movie = existing || { title: '', year: '', director: '', posterUrl: '' };
   window.pendingExtra = { year: movie.year || '', director: movie.director || '', posterUrl: movie.posterUrl || '' };
+  pendingFromSuggestion = false;
+  pickToken++;
+  pendingPick = null;
   currentEditId = editId || null;
 
   const fieldWrapHtml =
@@ -1809,8 +1845,13 @@ function toggleManualFields() {
 function onManualFieldInput() {
   const year = document.getElementById('f-year-manual').value.trim();
   const director = document.getElementById('f-director-manual').value.trim();
-  const posterUrl = document.getElementById('f-poster-manual').value.trim();
+  const typedPoster = document.getElementById('f-poster-manual').value.trim();
+  // Embedded (data:) posters are never shown in the poster field, so an empty field means
+  // "keep the current poster", not "remove it".
+  const prevPoster = (window.pendingExtra && window.pendingExtra.posterUrl) || '';
+  const posterUrl = typedPoster || (prevPoster.startsWith('data:') ? prevPoster : '');
   window.pendingExtra = { year, director, posterUrl };
+  pendingFromSuggestion = false;
 
   const preview = document.getElementById('poster-preview');
   if (preview) {
@@ -1878,6 +1919,9 @@ async function suggestRandomFilmForCode(code) {
     const titleInput = document.getElementById('f-title');
     if (titleInput) titleInput.value = result.title;
     window.pendingExtra = { year: result.year || '', director: result.director || '', posterUrl: result.posterUrl || '' };
+    pendingFromSuggestion = true;
+    pickToken++;
+    pendingPick = null;
     updateCapturedLine();
     updateDupWarning(code, currentEditId);
     if (status) status.textContent = '';
@@ -1988,17 +2032,23 @@ function handleTitleKeydown(e) {
   }
 }
 
+// Where the form's year/director/poster came from. Details from a suggestion or Surprise me belong
+// to that specific film, so editing the title drops them. Details already saved with the film, or
+// typed into the manual fields, are the user's own and survive title edits (e.g. fixing a typo).
+let pendingFromSuggestion = false;
+// Bumped whenever a newer pick or a title edit supersedes an in-flight poster embed.
+let pickToken = 0;
+let pendingPick = null; // promise of the current suggestion's poster embed; saveMovie waits for it
+
 function onTitleInput() {
-  // Any manual edit invalidates a previously picked suggestion's (or manually entered) year/director/poster.
-  window.pendingExtra = { year: '', director: '', posterUrl: '' };
-  const yearManual = document.getElementById('f-year-manual');
-  const directorManual = document.getElementById('f-director-manual');
-  const posterManual = document.getElementById('f-poster-manual');
-  if (yearManual) yearManual.value = '';
-  if (directorManual) directorManual.value = '';
-  if (posterManual) posterManual.value = '';
-  const preview = document.getElementById('poster-preview');
-  if (preview) { preview.style.display = 'none'; preview.removeAttribute('src'); }
+  pickToken++; // a late poster embed from an earlier pick must not land on this new title
+  pendingPick = null;
+  if (pendingFromSuggestion) {
+    pendingFromSuggestion = false;
+    window.pendingExtra = { year: '', director: '', posterUrl: '' };
+    const preview = document.getElementById('poster-preview');
+    if (preview) { preview.style.display = 'none'; preview.removeAttribute('src'); }
+  }
   updateCapturedLine();
   updateDupWarning(currentCode, currentEditId);
   const dropdown = document.getElementById('suggest-dropdown');
@@ -2040,11 +2090,22 @@ async function pickSuggestion(index) {
   const dropdown = document.getElementById('suggest-dropdown');
   dropdown.style.display = 'none';
   suggestHighlightIndex = -1;
-  // Embed the poster now (as a data URL) so it survives storage reliably.
-  const posterUrl = r.posterUrl ? await posterDataUrl(r.posterUrl) : '';
-  window.pendingExtra = { year: r.year || '', director: r.director || '', posterUrl };
+  // Details apply immediately; the poster is swapped for an embedded data URL (so it survives
+  // storage) once that download finishes. Save waits for it via pendingPick.
+  const token = ++pickToken;
+  pendingFromSuggestion = true;
+  window.pendingExtra = { year: r.year || '', director: r.director || '', posterUrl: r.posterUrl || '' };
   updateCapturedLine();
   updateDupWarning(currentCode, currentEditId);
+  if (!r.posterUrl) { pendingPick = null; return; }
+  const embed = posterDataUrl(r.posterUrl).then(posterUrl => {
+    if (token !== pickToken) return; // superseded by a newer pick or a title edit
+    window.pendingExtra = { ...window.pendingExtra, posterUrl };
+    updateCapturedLine();
+  });
+  pendingPick = embed;
+  await embed;
+  if (pendingPick === embed) pendingPick = null;
 }
 
 document.addEventListener('click', (e) => {
@@ -2055,6 +2116,11 @@ document.addEventListener('click', (e) => {
 
 async function saveMovie(evt, code, editId) {
   evt.preventDefault();
+  if (pendingPick) {
+    const btn = document.querySelector('form.edit-form button.save');
+    if (btn) btn.disabled = true;
+    try { await pendingPick; } finally { if (btn) btn.disabled = false; }
+  }
   const title = document.getElementById('f-title').value.trim();
   if (!title) return false;
 
@@ -2294,7 +2360,10 @@ function setupMapZoomPan() {
     e.preventDefault();
     cancelMapAnimation();
     const pt = screenToSvg(e.clientX, e.clientY);
-    const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+    // Proportional to scroll distance: a mouse notch (~100px) is ~1.28x, a trackpad's stream of
+    // small deltas zooms smoothly instead of 1.2x per event. deltaMode 1 = lines, 2 = pages.
+    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    const factor = Math.exp(-clampNum(px, -200, 200) * 0.0025);
     zoomAt(factor, pt.x, pt.y);
   }, { passive: false });
 
@@ -2383,12 +2452,14 @@ function setupMapEvents() {
     if (!COUNTRY_NAMES[target.id]) return;
     openModal(target.id);
   });
-  svg.addEventListener('mousemove', (e) => {
+  // Hover caption follows a real mouse only; a tap's synthetic mouse events would leave it stuck.
+  svg.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
     const target = e.target.closest('[id]');
     const label = document.getElementById('hover-name');
     label.textContent = (target && COUNTRY_NAMES[target.id]) ? COUNTRY_NAMES[target.id] : '';
   });
-  svg.addEventListener('mouseleave', () => { document.getElementById('hover-name').textContent = ''; });
+  svg.addEventListener('pointerleave', () => { document.getElementById('hover-name').textContent = ''; });
   setupMapZoomPan();
 }
 
@@ -2458,10 +2529,49 @@ function clearSearch() {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  const resetOverlay = document.getElementById('reset-overlay');
+  if (resetOverlay && resetOverlay.classList.contains('open')) { closeResetConfirm(); return; }
   closeModal();
   const welcome = document.getElementById('welcome-overlay');
   if (welcome && welcome.classList.contains('open')) dismissWelcome();
 });
+
+/* ---------------- Reset: remove every pick (with confirmation) ---------------- */
+
+let resetReturnFocus = null;
+
+function openResetConfirm() {
+  const codes = Object.keys(overrides).filter(c => getMovie(c));
+  if (!codes.length) return;
+  const films = codes.reduce((n, c) => n + getMovies(c).length, 0);
+  document.getElementById('reset-summary').textContent =
+    films + ' film' + (films === 1 ? '' : 's') + ' across ' + codes.length + ' countr' + (codes.length === 1 ? 'y' : 'ies');
+  resetReturnFocus = document.activeElement;
+  document.getElementById('reset-overlay').classList.add('open');
+  document.getElementById('reset-cancel').focus(); // the safe choice is the default
+}
+
+function closeResetConfirm() {
+  document.getElementById('reset-overlay').classList.remove('open');
+  if (resetReturnFocus && resetReturnFocus.focus && !resetReturnFocus.disabled) resetReturnFocus.focus();
+  resetReturnFocus = null;
+}
+
+async function resetAllPicks() {
+  const keys = await storageListKeys('movie:');
+  const codes = new Set(Object.keys(overrides).concat(keys.map(k => k.replace('movie:', ''))));
+  for (const code of codes) {
+    delete overrides[code];
+    removed[code] = true; // sticks even before the async delete resolves
+  }
+  await Promise.all(Array.from(codes, code => storageDelete('movie:' + code)));
+  closeModal();
+  closeResetConfirm();
+  if (typeof setSearchTarget === 'function') setSearchTarget(null);
+  paintMap();
+  if (currentView === 'list') renderListView();
+  resetMapView();
+}
 
 /* ---------------- Export / import picks as JSON ---------------- */
 
@@ -2798,12 +2908,14 @@ function searchLocalMovieDb(query, countryName, limit) {
 
   const exact = [], prefix = [], substr = [];
   const wantMore = limit * 15; // enough candidates for country-sorting to have room to work with
+  // Scan the whole file for exact matches (short titles like "It" or "Us" would otherwise be
+  // crowded out by dozens of earlier partial matches); prefix/substring lists stop at the quota.
   for (const row of MOVIE_DB) {
     const t = (row.title || '').toLowerCase();
     if (t === q) exact.push(row);
+    else if (prefix.length + substr.length >= wantMore) continue;
     else if (t.startsWith(q)) prefix.push(row);
     else if (t.includes(q)) substr.push(row);
-    if (exact.length + prefix.length + substr.length >= wantMore) break;
   }
 
   let candidates = exact.concat(prefix, substr);
@@ -2815,7 +2927,12 @@ function searchLocalMovieDb(query, countryName, limit) {
     });
   }
 
-  return candidates.slice(0, limit).map(row => ({
+  let top = candidates.slice(0, limit);
+  // Country-verified films come first, but an exact title match must never be crowded out
+  // entirely (e.g. "Ran" while adding to the United States).
+  if (exact.length && !top.some(row => exact.includes(row))) top[top.length - 1] = exact[0];
+
+  return top.map(row => ({
     title: row.title,
     year: row.year || '',
     director: '', // not in this dataset — backfilled from OMDb/Wikipedia when a result is picked
