@@ -74,8 +74,10 @@ export function country(page: Page, code: string) {
   return page.locator(`#map-svg #${code} path.mainland, #map-svg path#${code}`).first();
 }
 
-// The local movie DB loads in the background after the map; wait for it when a test needs it
+// The local movie DB loads in a Web Worker once the page is idle; wait for it when a test needs it
 export async function waitForMovieDb(page: Page) {
-  // MOVIE_DB is a top-level `let`, not a window property, so evaluate it by name
-  await page.waitForFunction('MOVIE_DB.length > 0', null, { timeout: 30_000 });
+  // movieDbSize is a top-level `let`, not a window property, so evaluate it by name.
+  // startMovieDatabase() is idempotent: calling it skips the idle wait.
+  await page.evaluate('startMovieDatabase()');
+  await page.waitForFunction('movieDbSize > 0', null, { timeout: 30_000 });
 }
