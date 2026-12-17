@@ -45,13 +45,19 @@ End-to-end tests are written with [Playwright](https://playwright.dev/) and Type
 ```bash
 npm install
 npx playwright install chromium
-npm test          # headless run
-npm run test:ui   # interactive Playwright UI
+npm test                 # all 60 test cases, headless, one at a time
+npm run test:watch       # the same in a visible browser, slowed down so you can follow it
+npm run test:ui          # Playwright UI: pick tests, step through them, time-travel the DOM
+npm run test:report      # open the HTML report of the last run
+npm run typecheck        # type-check the tests
+npx playwright test --grep @high      # only High-priority cases
+npx playwright test --grep @add-film  # one area (map, search, list, add-film, surprise, ...)
+npx playwright test -g "TC-16"        # one test case
 ```
 
-Playwright starts a local static server for the app automatically (see `playwright.config.ts`).
+Playwright starts a local static server for the app automatically (see `playwright.config.ts`). Tests run one at a time (a single worker), fully offline: every request outside localhost is blocked, and the services the app uses (TMDB images, Wikipedia) are mocked. The real `movies.jsonl.gz` is served, so film searches use actual data.
 
-The spec files are being rewritten. Until they're back, `npm test` passes with no tests. Shared setup lives in `tests/helpers.ts` (offline network mocks, pre-seeded picks, waiting for the film database), and the planned cases are in `tests/test-cases.csv`, ready to import into Jira.
+Every test is one case from `tests/test-cases.csv`, the test plan that is also imported into Jira. Its title starts with the case id (`TC-16 Add a film by typing a title`), and it is tagged with the case's area and priority and annotated with its Jira key, so the HTML report shows which case each result belongs to. `tests/traceability.spec.ts` fails if a case has no test. A known bug is marked with `test.fail()` and the reason: that test passes while the bug is there and flags itself once it is fixed.
 
 ## Project structure
 
@@ -60,7 +66,11 @@ The spec files are being rewritten. Until they're back, `npm test` passes with n
 ├── favicon.png
 ├── movies.jsonl.gz             # bundled TMDB-derived film database (~250k films)
 ├── tests/
-│   ├── helpers.ts              # shared Playwright setup (network mocks, seeded picks)
+│   ├── *.spec.ts               # one file per area (map, search, add-film, a11y, ...)
+│   ├── support/cinemap.ts      # page object: what a person sees and does in the app
+│   ├── support/fixtures.ts     # `test` with the page object, fails on uncaught page errors
+│   ├── support/cases.ts        # reads test-cases.csv: tags and Jira keys for each test
+│   ├── helpers.ts              # network mocks, seeded picks, waiting for the film database
 │   └── test-cases.csv          # test plan, importable into Jira
 ├── playwright.config.ts
 └── .github/workflows/test.yml  # CI: runs tests on push / PR

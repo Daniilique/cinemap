@@ -5,15 +5,20 @@
   "description": "A film for every country in the world: a single-page world map where you pick a film for each country.",
   "scripts": {
     "start": "http-server -p 4173 -s .",
-    "test": "playwright test --pass-with-no-tests",
-    "test:ui": "playwright test --ui"
+    "test": "playwright test",
+    "test:watch": "SLOWMO=600 playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
-    "http-server": "^14.1.1"
+    "http-server": "^14.1.1",
+    "typescript": "^5.9.3"
   }
 }

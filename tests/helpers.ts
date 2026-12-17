@@ -1,17 +1,21 @@
+import { readFileSync } from 'fs';
+import path from 'path';
 import { expect, Page } from '@playwright/test';
 
-export type Picks = Record<string, { movies: object[]; favoriteId: string | null }>;
+export type Film = { id: string; title: string; year?: string; director?: string; posterUrl?: string };
+export type Picks = Record<string, { movies: Film[]; favoriteId: string | null }>;
 
 export const PICKS: Picks = {
   fr: { movies: [{ id: 'm1', title: 'Amélie', year: '2001', director: 'Jean-Pierre Jeunet', posterUrl: '' }], favoriteId: 'm1' },
   jp: { movies: [{ id: 'm2', title: 'Spirited Away', year: '2001', director: 'Hayao Miyazaki', posterUrl: '' }], favoriteId: 'm2' },
 };
 
-// 1×1 transparent PNG, used as a fake poster
-const PNG_1PX = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-  'base64'
-);
+// A poster URL the mocked network serves (any https://image.tmdb.org/... path works)
+export const POSTER_URL = 'https://image.tmdb.org/t/p/w342/test-poster.jpg';
+
+// The mocked "poster" is the app's own 256x256 favicon: big enough that the app's downscale to a
+// 185px-wide embedded JPEG really runs.
+const POSTER_PNG = readFileSync(path.join(__dirname, '..', 'favicon.png'));
 
 // Cross-origin fetch() needs this even for mocked responses
 const CORS = { 'Access-Control-Allow-Origin': '*' };
@@ -26,7 +30,7 @@ export async function mockNetwork(page: Page) {
   await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
 
   await page.route('https://image.tmdb.org/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX, headers: CORS })
+    route.fulfill({ status: 200, contentType: 'image/png', body: POSTER_PNG, headers: CORS })
   );
 
   await page.route(/wikipedia\.org\/w\/api\.php/, (route) =>
@@ -46,15 +50,24 @@ export async function mockNetwork(page: Page) {
   );
 }
 
-// Open the app (offline, mocked) with the welcome popup skipped and optional picks pre-loaded
-export async function openApp(page: Page, picks: Picks = {}) {
-  await mockNetwork(page);
-  await page.addInitScript((seed) => {
-    localStorage.setItem('onboarding-seen', '1');
+// Seeds storage before the app's first load: the welcome sheet is marked as seen (unless
+// showWelcome) and the given picks are written. Seeding happens once per browser tab, so a
+// test that reloads sees what the app itself saved, not the seed again.
+export async function seedStorage(page: Page, picks: Picks = {}, { showWelcome = false } = {}) {
+  await page.addInitScript(({ seed, showWelcome }) => {
+    if (sessionStorage.getItem('__seeded')) return;
+    sessionStorage.setItem('__seeded', '1');
+    if (!showWelcome) localStorage.setItem('onboarding-seen', '1');
     for (const [code, data] of Object.entries(seed)) {
       localStorage.setItem('movie:' + code, JSON.stringify(data));
     }
-  }, picks);
+  }, { seed: picks, showWelcome });
+}
+
+// Open the app (offline, mocked) with the welcome popup skipped and optional picks pre-loaded
+export async function openApp(page: Page, picks: Picks = {}) {
+  await mockNetwork(page);
+  await seedStorage(page, picks);
   await page.goto('/');
   await expect(page.locator('#map-svg')).toBeVisible();
 }

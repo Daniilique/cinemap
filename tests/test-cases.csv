@@ -84,8 +84,8 @@ TC-08 Hover caption shows the country name,Task,Low,cinemap-test,map,"*Precondit
 "TC-09 Find a country: highlight, zoom and open with Enter",Task,Medium,cinemap-test,search,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
 
 *Steps:*
-# Type ""Fran"" in ""Find a country"".
-# Complete it to ""France"".
+# Type ""Gu"" in ""Find a country"" (it matches several countries).
+# Change it to ""France"".
 # Press Enter.
 
 *Expected result:*
@@ -167,7 +167,7 @@ TC-17 Suggestions come from the local film database with country check,Task,High
 
 *Expected result:*
 * Dropdown lists ""La Haine"", 1995, with ""France"" marked as a match.
-* Results appear without any network request to a film service.
+* Results come from the local database: no OMDb or Wikipedia search (Wikipedia is only used to add the director).
 
 *Automation hint:* {{waitForMovieDb(page)}} before typing; {{openApp(page)}} blocks all external requests."
 TC-18 Suggestion from another country is flagged,Task,Medium,cinemap-test,add-film,"*Preconditions:* Local film database loaded. Fresh browser profile (empty storage), welcome sheet dismissed.
@@ -478,7 +478,7 @@ TC-48 Keyboard: move around the map and open a country,Task,High,cinemap-test,a1
 
 *Expected result:*
 * Focus moves into the dialog, which is announced as ""France"".
-* Tab never leaves the dialog.
+* Tab never reaches the page behind the dialog.
 * Esc closes it and focus returns to France."
 TC-50 Closed dialogs are not reachable,Task,Medium,cinemap-test,a11y,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
 

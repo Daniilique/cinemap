@@ -14,12 +14,15 @@ npx playwright install chromium
 
 npm start                                  # serve locally on :4173 (fetch of movies.jsonl.gz fails on file://)
 npm test                                   # run all E2E tests (auto-starts http-server on :4173)
+npm run test:watch                         # headed, slowed down (SLOWMO=600)
 npm run test:ui                            # interactive runner
+npm run typecheck                          # tsc --noEmit over tests/ and the config
 npx playwright test tests/<file>.spec.ts   # one file
-npx playwright test -g "favourite"         # tests matching a title
+npx playwright test -g "TC-16"             # one test case (titles start with the TC id)
+npx playwright test --grep @high           # by tag: priority (@high/@medium/@low) or area (@map, @add-film…)
 ```
 
-`npm test` runs `playwright test --pass-with-no-tests` while the suite is being rewritten (drop the flag once specs exist). CI (`.github/workflows/test.yml`, Node 22, Chromium only, 1 retry) runs `npm test` and uploads the HTML report on failure. There is no linter or type-check step.
+Tests run one at a time (`workers: 1`). CI (`.github/workflows/test.yml`, Node 22, Chromium only, 1 retry) runs `npm run typecheck` and `npm test` and uploads the HTML report on failure. There is no linter.
 
 ## Architecture of `index.html`
 
@@ -43,12 +46,20 @@ The single `<script>` block at the bottom is organized into `/* ---- Section ---
 
 ## Tests
 
-Playwright + TypeScript in `tests/`. The spec files were deleted to be rewritten; only `tests/helpers.ts` remains, and it is the entry point for new tests:
-- `openApp(page, picks?)` mocks the network, skips onboarding, seeds `movie:*` keys, and waits for the map.
-- `mockNetwork` aborts **all** non-localhost requests, then stubs TMDB images and the Wikipedia search/summary APIs with fixed data (`WIKI_DIRECTOR`). Tests must not depend on real external services.
+Playwright + TypeScript in `tests/`. `tests/test-cases.csv` is the test plan (also imported into Jira as KAN-4…KAN-63, i.e. TC-n = KAN-(n+3)); every spec test is one of its cases:
+- Title starts with the case id and passes `tc('TC-xx')` (from `support/fixtures`), which adds the area/priority tags and the test-case and Jira annotations from the CSV. `traceability.spec.ts` fails if a case has no test or a title and its `tc()` id disagree. When a case's wording changes, edit the CSV too (and tell the user, since Jira holds a copy).
+- Import `test`, `expect` and `tc` from `./support/fixtures`. Its `app` fixture is the page object (`support/cinemap.ts`): prefer its locators (roles and accessible names) and actions (`open`, `openCountry`, `startAddingFilm`, `typeTitle`, `closeSuggestions`, `storedPick`…) over raw selectors. The fixture also fails any test whose page throws an uncaught error.
+- Wrap each user-visible step in `test.step()`, named in the CSV's words.
+- Closed dialogs stay in the DOM (faded, `inert`), so check the overlay's `open` class, not `toBeHidden()`.
+- Close the suggestion list (`closeSuggestions()`) before clicking form buttons, or it can cover them.
+- A known app bug gets `test.fail(true, reason)` with the fix in a comment, not a weakened assertion.
+
+`tests/helpers.ts` holds the low-level setup the page object uses:
+- `openApp(page, picks?)` mocks the network, skips onboarding, seeds `movie:*` keys once per tab (reloads keep the app's own data), and waits for the map.
+- `mockNetwork` aborts **all** non-localhost requests, then stubs TMDB images (serving `favicon.png`) and the Wikipedia search/summary APIs with fixed data (`WIKI_DIRECTOR`). Tests must not depend on real external services.
 - `country(page, code)` locates a clickable country path, handling multi-part countries.
 - `acceptDialogs(page)` auto-accepts `confirm`/`alert` and records the messages.
-- `waitForMovieDb(page)` starts the DB load and waits for it (`movieDbSize` is a top-level `let`, not a `window` property).
+- `waitForMovieDb(page)` starts the DB load and waits for it (`movieDbSize` is a top-level `let`, not a `window` property; read such globals with `page.evaluate('name')`).
 
 The real `movies.jsonl.gz` is served in tests, so local DB searches use actual data. For example, "La Haine" is an exact match tagged France only.
 
