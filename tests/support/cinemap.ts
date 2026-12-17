@@ -77,6 +77,18 @@ export class CinemapApp {
     await waitForMovieDb(this.page);
   }
 
+  // ---- Keyboard ----
+
+  /**
+   * Moves keyboard focus to the next control (previous with `back`). Safari, and Playwright's
+   * WebKit on a Mac, skips buttons and links on a plain Tab by default; its keyboard users move
+   * with Option+Tab, which reaches every control. Other browsers use Tab.
+   */
+  async tab({ back = false } = {}) {
+    const webkit = this.page.context().browser()?.browserType().name() === 'webkit';
+    await this.page.keyboard.press(`${back ? 'Shift+' : ''}${webkit ? 'Alt+' : ''}Tab`);
+  }
+
   // ---- Map ----
 
   /** A country's clickable shape (the mainland for multi-part countries). */

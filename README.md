@@ -44,8 +44,8 @@ End-to-end tests are written with [Playwright](https://playwright.dev/) and Type
 
 ```bash
 npm install
-npx playwright install chromium
-npm test                 # all 60 test cases, headless, one at a time
+npx playwright install chromium firefox webkit
+npm test                 # all 60 test cases in Chromium, Firefox and WebKit, headless, one at a time
 npm run test:watch       # the same in a visible browser, slowed down so you can follow it
 npm run test:ui          # Playwright UI: pick tests, step through them, time-travel the DOM
 npm run test:report      # open the HTML report of the last run
@@ -53,9 +53,12 @@ npm run typecheck        # type-check the tests
 npx playwright test --grep @high      # only High-priority cases
 npx playwright test --grep @add-film  # one area (map, search, list, add-film, surprise, ...)
 npx playwright test -g "TC-16"        # one test case
+npx playwright test --project=webkit  # one browser (chromium, firefox or webkit)
 ```
 
 Playwright starts a local static server for the app automatically (see `playwright.config.ts`). Tests run one at a time (a single worker), fully offline: every request outside localhost is blocked, and the services the app uses (TMDB images, Wikipedia) are mocked. The real `movies.jsonl.gz` is served, so film searches use actual data.
+
+Each case runs in three browser engines: Chromium (Chrome, Edge), Firefox, and WebKit (Safari, and every browser on an iPhone). Two cases need the Chrome DevTools Protocol (multi-finger touch, CPU slowdown and heap size) and are skipped outside Chromium. Keyboard tests press Option+Tab in WebKit, because Safari's plain Tab skips buttons unless the user turns on "Press Tab to highlight each item".
 
 Every test is one case from `tests/test-cases.csv`, the test plan that is also imported into Jira. Its title starts with the case id (`TC-16 Add a film by typing a title`), and it is tagged with the case's area and priority and annotated with its Jira key, so the HTML report shows which case each result belongs to. `tests/traceability.spec.ts` fails if a case has no test. A known bug is marked with `test.fail()` and the reason: that test passes while the bug is there and flags itself once it is fixed.
 

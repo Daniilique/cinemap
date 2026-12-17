@@ -56,8 +56,11 @@ test.describe('Settings and onboarding', () => {
     });
 
     await test.step('About reopens it; Esc closes it and focus returns to About', async () => {
+      // Opened from the keyboard, where returning focus matters. (Safari doesn't focus a button
+      // when it is clicked, so after a mouse click there is no focus to return.)
       const about = page.getByRole('button', { name: 'About Cinemap' });
-      await about.click();
+      await about.focus();
+      await page.keyboard.press('Enter');
       await expect(app.welcomeOverlay).toHaveClass(/\bopen\b/);
       await page.keyboard.press('Escape');
       await expect(app.welcomeOverlay).not.toHaveClass(/\bopen\b/);

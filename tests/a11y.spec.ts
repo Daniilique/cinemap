@@ -1,13 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 import { test, expect, tc } from './support/fixtures';
+import { CinemapApp } from './support/cinemap';
 import { PICKS, POSTER_URL } from './helpers';
 
 /** Presses Tab until `done` holds for the focused element; returns how many presses it took. */
-async function tabUntil(page: Page, done: string, max = 40) {
+async function tabUntil(app: CinemapApp, done: string, max = 40) {
   for (let i = 1; i <= max; i++) {
-    await page.keyboard.press('Tab');
-    if (await page.evaluate(`(el => ${done})(document.activeElement)`)) return i;
+    await app.tab();
+    if (await app.page.evaluate(`(el => ${done})(document.activeElement)`)) return i;
   }
   throw new Error(`Tab never reached: ${done}`);
 }
@@ -19,7 +20,7 @@ test.describe('Accessibility', () => {
     await app.open(PICKS);
 
     await test.step('Tab to the map: one Tab stop, focused country named in the caption', async () => {
-      await tabUntil(page, `!!el.closest('#map-svg')`);
+      await tabUntil(app, `!!el.closest('#map-svg')`);
       expect(await page.locator('#map-svg [tabindex="0"]').count()).toBe(1);
       const code = await focusedId(page);
       const name = (await page.evaluate(`COUNTRY_NAMES[${JSON.stringify(code)}]`)) as string;
@@ -29,9 +30,9 @@ test.describe('Accessibility', () => {
     });
 
     await test.step('The next Tab leaves the map (it is a single stop)', async () => {
-      await page.keyboard.press('Tab');
+      await app.tab();
       expect(await page.evaluate(() => !!document.activeElement!.closest('#map-svg'))).toBe(false);
-      await page.keyboard.press('Shift+Tab');
+      await app.tab({ back: true });
       expect(await page.evaluate(() => !!document.activeElement!.closest('#map-svg'))).toBe(true);
     });
 
@@ -63,7 +64,7 @@ test.describe('Accessibility', () => {
     await app.open(PICKS);
 
     await test.step('Focus France on the map and press Enter', async () => {
-      await tabUntil(page, `!!el.closest('#map-svg')`);
+      await tabUntil(app, `!!el.closest('#map-svg')`);
       await page.evaluate('focusMapCountry("fr")'); // stands in for arrowing across the map
       expect(await focusedId(page)).toBe('fr');
       await page.keyboard.press('Enter');
@@ -79,7 +80,7 @@ test.describe('Accessibility', () => {
       // window, as with a native modal <dialog>) and comes back to the first one.
       const stops: string[] = [];
       for (let i = 0; i < 15; i++) {
-        await page.keyboard.press('Tab');
+        await app.tab();
         const where = await page.evaluate(() => {
           const el = document.activeElement!;
           if (el === document.body) return 'browser';
@@ -104,7 +105,7 @@ test.describe('Accessibility', () => {
     await test.step('Tab through the whole page: focus never lands in a closed dialog', async () => {
       const visited: string[] = [];
       for (let i = 0; i < 60; i++) {
-        await page.keyboard.press('Tab');
+        await app.tab();
         const where = await page.evaluate(() => {
           const el = document.activeElement!;
           const overlay = el.closest('.modal-overlay');
@@ -133,7 +134,7 @@ test.describe('Accessibility', () => {
     });
 
     await test.step('Tab to a tile and press Enter: its dialog opens', async () => {
-      await tabUntil(page, `!!el.closest('#list-body')`);
+      await tabUntil(app, `!!el.closest('#list-body')`);
       await expect(page.locator('#list-body :focus')).toHaveAttribute('data-fk', 'tile-af'); // Afghanistan comes first
       await page.locator('[data-fk="tile-fr"]').focus();
       await page.keyboard.press('Enter');
@@ -155,7 +156,7 @@ test.describe('Accessibility', () => {
       await expect(app.dialog.locator('.movie-row')).toHaveCount(2);
 
       await app.dialog.getByRole('button', { name: 'Close' }).focus();
-      await tabUntil(page, `el.getAttribute('aria-label') === 'Favorite: La Haine'`, 10);
+      await tabUntil(app, `el.getAttribute('aria-label') === 'Favorite: La Haine'`, 10);
       const star = app.dialog.getByRole('button', { name: 'Favorite: La Haine' });
       await expect(star).toHaveAttribute('aria-pressed', 'false');
       await page.keyboard.press('Enter');

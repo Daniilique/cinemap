@@ -3,7 +3,8 @@ import { test, expect, tc } from './support/fixtures';
 const DB_FILE = /\/movies\.jsonl\.gz$/;
 
 test.describe('Film database loading', () => {
-  test('TC-57 Film database loads off the main thread', tc('TC-57'), async ({ app, page }) => {
+  test('TC-57 Film database loads off the main thread', tc('TC-57'), async ({ app, page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'CPU slowdown and heap size need the Chrome DevTools Protocol, which only Chromium has');
     test.setTimeout(120_000);
 
     await test.step('Slow the CPU down 4x and record long main-thread tasks', async () => {

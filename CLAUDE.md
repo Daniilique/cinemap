@@ -10,7 +10,7 @@ CINEMAP: a static, no-build web app where users pick a film for each country on 
 
 ```bash
 npm install
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 
 npm start                                  # serve locally on :4173 (fetch of movies.jsonl.gz fails on file://)
 npm test                                   # run all E2E tests (auto-starts http-server on :4173)
@@ -20,9 +20,10 @@ npm run typecheck                          # tsc --noEmit over tests/ and the co
 npx playwright test tests/<file>.spec.ts   # one file
 npx playwright test -g "TC-16"             # one test case (titles start with the TC id)
 npx playwright test --grep @high           # by tag: priority (@high/@medium/@low) or area (@map, @add-film…)
+npx playwright test --project=chromium     # one browser: chromium, firefox or webkit (all three by default)
 ```
 
-Tests run one at a time (`workers: 1`). CI (`.github/workflows/test.yml`, Node 22, Chromium only, 1 retry) runs `npm run typecheck` and `npm test` and uploads the HTML report on failure. There is no linter.
+Tests run one at a time (`workers: 1`) in three projects: Chromium, Firefox and WebKit. CI (`.github/workflows/test.yml`, Node 22, all three browsers, 1 retry) runs `npm run typecheck` and `npm test` and uploads the HTML report on failure. There is no linter.
 
 ## Architecture of `index.html`
 
@@ -52,7 +53,9 @@ Playwright + TypeScript in `tests/`. `tests/test-cases.csv` is the test plan (al
 - Wrap each user-visible step in `test.step()`, named in the CSV's words.
 - Closed dialogs stay in the DOM (faded, `inert`), so check the overlay's `open` class, not `toBeHidden()`.
 - Close the suggestion list (`closeSuggestions()`) before clicking form buttons, or it can cover them.
-- A known app bug gets `test.fail(true, reason)` with the fix in a comment, not a weakened assertion.
+- A known app bug gets `test.fail(true, reason)` with the fix in a comment, not a weakened assertion. A bug in one browser gets `test.fail(browserName === '…', reason)`.
+- Anything using CDP (`newCDPSession`) is Chromium-only: `test.skip(browserName !== 'chromium', reason)`.
+- Move focus with `app.tab()`, not `keyboard.press('Tab')`: it presses Alt+Tab in WebKit, whose plain Tab skips buttons. Open a dialog by keyboard (`focus()` then Enter) when the test checks where focus returns, since WebKit doesn't focus a button on click.
 
 `tests/helpers.ts` holds the low-level setup the page object uses:
 - `openApp(page, picks?)` mocks the network, skips onboarding, seeds `movie:*` keys once per tab (reloads keep the app's own data), and waits for the map.
