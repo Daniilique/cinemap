@@ -1,0 +1,579 @@
+Summary,Issue Type,Priority,Labels,Labels,Description
+TC-01 Map loads with progress counter and filled countries,Task,High,cinemap-test,map,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Open the app.
+
+*Expected result:*
+* World map is visible.
+* Progress reads ""2 / 176 countries with a film"".
+* France and Japan are filled red, other countries grey.
+* No errors in the browser console.
+
+*Automation hint:* {{openApp(page, PICKS)}}"
+TC-02 Clicking a country opens its dialog,Task,High,cinemap-test,map,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Click Brazil on the map.
+
+*Expected result:*
+* A dialog titled ""Brazil"" opens.
+* It says ""No film added yet for Brazil."" with ""Add film"" and ""Surprise me"" buttons.
+
+*Automation hint:* {{openApp(page)}}, {{country(page, 'br').click()}}"
+"TC-03 Zoom in, zoom out and reset view buttons",Task,Medium,cinemap-test,map,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Press ""Zoom in"" twice.
+# Press ""Zoom out"" once.
+# Press ""Reset view"".
+
+*Expected result:*
+* Each zoom animates smoothly around the centre of the map.
+* Zoom out never goes past the whole-world view; zoom in stops at 8x.
+* Reset view returns to the whole world."
+TC-04 Mouse wheel zoom and drag to pan,Task,Medium,cinemap-test,map,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Scroll the mouse wheel over Europe.
+# Drag the map with the mouse and release over a country.
+
+*Expected result:*
+* Wheel zooms in towards the pointer.
+* Dragging pans the map.
+* Releasing a drag over a country does not open its dialog."
+TC-05 Pinch to zoom and one-finger pan on touch,Task,Medium,cinemap-test,map,"*Preconditions:* Phone or touch emulation, Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Pinch out over Europe.
+# Drag with one finger.
+
+*Expected result:*
+* Map zooms around the pinch centre.
+* One-finger drag pans the map and does not open a country."
+TC-06 Touch: tiny countries zoom in before opening,Task,High,cinemap-test,map,"*Preconditions:* Touch device or emulation at 375x812, whole-world view. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Tap Luxembourg.
+# Tap Luxembourg again.
+# Reset view, then tap Brazil.
+# Tap open ocean far from any island.
+
+*Expected result:*
+* First tap zooms in around the finger; no dialog opens.
+* Second tap opens the ""Luxembourg"" dialog.
+* Brazil opens on the first tap.
+* Tapping open ocean does nothing.
+
+*Automation hint:* Use a touch context (hasTouch, isMobile) and {{page.touchscreen.tap()}}."
+TC-07 Mouse: tiny countries open on the first click,Task,Medium,cinemap-test,map,"*Preconditions:* Desktop, mouse. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Click Luxembourg on the whole-world map.
+
+*Expected result:*
+* The ""Luxembourg"" dialog opens straight away (tap-to-zoom only applies to touch)."
+TC-08 Hover caption shows the country name,Task,Low,cinemap-test,map,"*Preconditions:* Desktop, mouse. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Move the mouse over Germany, then off the map.
+
+*Expected result:*
+* Caption at the bottom left of the map shows ""Germany"".
+* Caption clears when the pointer leaves the map."
+"TC-09 Find a country: highlight, zoom and open with Enter",Task,Medium,cinemap-test,search,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Type ""Fran"" in ""Find a country"".
+# Complete it to ""France"".
+# Press Enter.
+
+*Expected result:*
+* While the query is ambiguous the best match is highlighted but the map does not move.
+* An exact match zooms to mainland France (not French Guiana).
+* Enter opens the ""France"" dialog."
+TC-10 Find a country: no match,Task,Low,cinemap-test,search,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Type ""xyz"" and press Enter.
+
+*Expected result:*
+* The search box shows the no-match style.
+* No dialog opens and the map does not move."
+TC-11 Find a country: clear button,Task,Low,cinemap-test,search,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Type ""Spain"".
+# Press the clear (×) button.
+
+*Expected result:*
+* Search box empties, highlight is removed, focus stays in the search box."
+TC-12 Find a country filters the list view,Task,Medium,cinemap-test,search,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Switch to List view.
+# Type ""land"" in ""Find a country"".
+# Type ""zzzz"".
+
+*Expected result:*
+* Only countries containing ""land"" are shown, and the count line says it is showing matches.
+* For ""zzzz"" the list says no countries match."
+TC-13 Switch between Map and List views,Task,Medium,cinemap-test,list,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Press ""List"".
+# Press ""Map"".
+
+*Expected result:*
+* List shows all 176 countries alphabetically with ""2 of 176 countries picked"".
+* Map view returns unchanged."
+"TC-14 Picked tile shows poster, title, year and director",Task,Medium,cinemap-test,list,"*Preconditions:* France has a film with a poster, year and director; Japan has a film with no poster.
+
+*Steps:*
+# Open List view.
+# Hover the France tile with a mouse.
+
+*Expected result:*
+* France tile shows flag, ""France"", film title and ""year · director"" over the poster.
+* Japan tile shows the same text on a plain red background.
+* Hover slightly enlarges the poster; the tile does not flip.
+* Tiles with no year and director show no extra line."
+TC-15 List tile opens the country dialog,Task,Medium,cinemap-test,list,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# In List view, click the Japan tile.
+
+*Expected result:*
+* The ""Japan"" dialog opens showing Spirited Away."
+TC-16 Add a film by typing a title,Task,High,cinemap-test,add-film,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open Italy.
+# Press ""Add film"".
+# Type ""My Test Film"".
+# Press ""Add film"" in the form.
+# Reload the page.
+
+*Expected result:*
+* The dialog returns to Italy's view showing ""My Test Film"".
+* Italy is filled on the map and progress goes up by one.
+* After reload the film is still there."
+TC-17 Suggestions come from the local film database with country check,Task,High,cinemap-test,add-film,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Wait for the local film database to load.
+# Open France, press ""Add film"".
+# Type ""La Haine"".
+
+*Expected result:*
+* Dropdown lists ""La Haine"", 1995, with ""France"" marked as a match.
+* Results appear without any network request to a film service.
+
+*Automation hint:* {{waitForMovieDb(page)}} before typing; {{openApp(page)}} blocks all external requests."
+TC-18 Suggestion from another country is flagged,Task,Medium,cinemap-test,add-film,"*Preconditions:* Local film database loaded. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open United States, press ""Add film"".
+# Type ""La Haine"".
+
+*Expected result:*
+* The suggestion shows ""France (not United States)""."
+TC-19 Choose a suggestion with the keyboard,Task,Medium,cinemap-test,add-film,"*Preconditions:* Local film database loaded. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open France, press ""Add film"".
+# Type ""La Haine"", press Arrow Down, then Enter.
+
+*Expected result:*
+* Title field becomes ""La Haine"".
+* Line under the field shows a check mark with ""1995"", the director once found, and ""poster attached"" when a poster exists.
+* Poster preview appears."
+TC-20 Accented Latin title searches the local database,Task,Medium,cinemap-test,add-film,"*Preconditions:* Local film database loaded. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open France, press ""Add film"".
+# Type ""Amélie"".
+
+*Expected result:*
+* Suggestions come from the local database (country badge shown), not from Spanish Wikipedia."
+TC-21 Non-Latin title searches the matching Wikipedia edition,Task,Low,cinemap-test,add-film,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open Russia, press ""Add film"".
+# Type a Cyrillic title, e.g. ""Сталкер"".
+
+*Expected result:*
+* Status reads ""Searching Russian Wikipedia…"".
+* Results come from Russian Wikipedia.
+
+*Automation hint:* {{mockNetwork(page)}} stubs the Wikipedia API; assert the request URL host is ru.wikipedia.org."
+TC-22 Esc closes only the suggestion list,Task,Medium,cinemap-test,add-film,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# In the add form, type ""La"" so suggestions open.
+# Press Esc.
+# Press Esc again.
+
+*Expected result:*
+* First Esc closes the suggestion list and keeps the dialog open.
+* Second Esc closes the dialog."
+TC-23 Add details manually,Task,Medium,cinemap-test,add-film,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open Chad, press ""Add film"".
+# Type ""Obscure Film"".
+# Press ""Can't find it? Add details manually"".
+# Enter year 1999, director ""A. Person"" and a poster image URL.
+# Save.
+
+*Expected result:*
+* Chad's view shows ""Obscure Film"", ""1999 · Dir. A. Person"" and the poster."
+TC-24 Duplicate title warnings,Task,Medium,cinemap-test,add-film,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Open France, press ""+ Add another film"", type ""Amélie"", press ""Add film"".
+# Open Germany, press ""Add film"", type ""Amélie"".
+
+*Expected result:*
+* France: the form says ""Amélie"" is already on France's list and does not save.
+* Germany: a warning says ""Already used for France."" but saving is still allowed."
+"TC-25 Editing the title keeps the saved year, director and poster",Task,Medium,cinemap-test,add-film,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Open France and press the Amélie row to edit it.
+# Change the title to ""Amelie"" (fix a typo).
+# Press ""Save changes"".
+
+*Expected result:*
+* Title becomes ""Amelie""; year 2001, director and poster are unchanged."
+TC-26 Changing the title after choosing a suggestion drops its details,Task,Low,cinemap-test,add-film,"*Preconditions:* Local film database loaded. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open France, add film, choose the ""La Haine"" suggestion.
+# Edit the title to ""La Haine 2"".
+
+*Expected result:*
+* The year, director and poster from the suggestion are cleared, so they are not saved against the wrong film."
+TC-27 Close button in the form does not save,Task,High,cinemap-test,add-film,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open Italy, press ""Add film"".
+# Type ""Should Not Save"".
+# Press the close (×) button.
+# Reload the page.
+
+*Expected result:*
+* Dialog closes and Italy has no film, before and after reload.
+
+*Automation hint:* Regression test: the close button used to submit the form."
+TC-28 Back returns to the country without saving,Task,Low,cinemap-test,add-film,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Open France, press ""+ Add another film"".
+# Type ""Unsaved"".
+# Press ""Back"".
+
+*Expected result:*
+* France view shows only Amélie."
+TC-29 Empty title cannot be saved,Task,Low,cinemap-test,add-film,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open Italy, press ""Add film"".
+# Press ""Add film"" in the form without typing.
+
+*Expected result:*
+* Nothing is saved and the browser asks for the required title."
+TC-30 Surprise me picks a film from that country,Task,Medium,cinemap-test,surprise,"*Preconditions:* Local film database loaded. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open Oman, press ""Surprise me"".
+# Press ""Surprise again"" several times.
+
+*Expected result:*
+* The title field fills with a film tagged Oman in the database (never a Romanian film).
+* The button changes to ""Surprise again"".
+* Rerolls avoid repeating the previous title when there is another option."
+TC-31 Surprise me without the database or network,Task,Low,cinemap-test,surprise,"*Preconditions:* Local film database not loaded and all network requests blocked. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open Oman, press ""Add film"", then ""Surprise me"".
+
+*Expected result:*
+* Status says ""Live suggestions need a regular browser tab — type a title by hand instead.""
+* The form stays usable."
+TC-32 Several films per country and choosing the favourite,Task,High,cinemap-test,favorites,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Open France, add a second film ""La Haine"".
+# Press the star next to ""La Haine"".
+
+*Expected result:*
+* The star turns on for La Haine and off for Amélie.
+* The France dialog, list tile and map now use La Haine.
+* The choice survives a reload."
+TC-33 Remove a film; removing the last one clears the country,Task,High,cinemap-test,favorites,"*Preconditions:* France has Amélie and La Haine.
+
+*Steps:*
+# Open France and remove La Haine with its x button.
+# Remove Amélie.
+
+*Expected result:*
+* After the first removal Amélie becomes the favourite.
+* After the second, France shows ""No film added yet"", is grey on the map, and progress goes down by one.
+* Survives a reload."
+TC-34 Remove this pick from the edit form,Task,Medium,cinemap-test,favorites,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Open France, press the Amélie row, press ""Remove this pick"".
+
+*Expected result:*
+* Amélie is removed and France has no film."
+TC-35 Storage full: error shown and nothing half-saved,Task,High,cinemap-test,storage,"*Preconditions:* Browser storage made to fail on write (e.g. localStorage.setItem throws a quota error). Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open Italy, add a film and save.
+# Reload the page.
+
+*Expected result:*
+* The form shows ""Couldn't save: this browser's storage is full. Export your picks as a backup, then remove some films or posters.""
+* Italy is not filled on the map, and after reload there is no film.
+
+*Automation hint:* Override {{Storage.prototype.setItem}} in {{page.addInitScript}}."
+TC-36 Posters are stored as small embedded images,Task,Medium,cinemap-test,storage,"*Preconditions:* Local film database loaded. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Add ""La Haine"" to France from a suggestion with a poster.
+# Inspect the saved data for France.
+
+*Expected result:*
+* The saved posterUrl is an embedded JPEG (starts with {{data:image/jpeg}}), at most 185 px wide.
+* The poster still shows with the network turned off."
+TC-37 Export picks as JSON,Task,High,cinemap-test,data,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Press ""Export"".
+# With no picks, press ""Export"" again.
+
+*Expected result:*
+* A file named {{cinemap-picks.json}} downloads, containing app ""CINEMAP"", an exportedAt time, count 2 and the picks.
+* With no picks an alert says ""No picks to export yet — add a few films first.""
+
+*Automation hint:* {{page.waitForEvent('download')}}"
+TC-38 Import a valid export file,Task,High,cinemap-test,data,"*Preconditions:* A file exported from Cinemap with 3 films across 2 countries. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Press ""Import"" and choose the file.
+# Accept the confirmation.
+
+*Expected result:*
+* Confirmation reads ""Import 3 films across 2 countries? This will overwrite any existing picks for those countries.""
+* After accepting, an alert says ""Imported 3 films across 2 countries."" and the map updates.
+
+*Automation hint:* {{acceptDialogs(page)}} records both messages; {{setInputFiles('#import-file-input', ...)}}"
+TC-39 Cancel an import,Task,Medium,cinemap-test,data,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki). An export file that changes France.
+
+*Steps:*
+# Import the file and press Cancel on the confirmation.
+
+*Expected result:*
+* Nothing changes."
+TC-40 Import rejects bad and unsafe files,Task,High,cinemap-test,data,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Import a file that is not JSON.
+# Import JSON with only unknown country codes.
+# Import JSON whose film id contains quotes or a script tag, and whose posterUrl contains "") and quotes.
+
+*Expected result:*
+* Non-JSON: ""Could not read that file — make sure it's a JSON file exported from Cinemap.""
+* Unknown codes: ""No valid picks found in that file.""
+* Unsafe ids are dropped, no script runs, and the list view still renders correctly.
+
+*Automation hint:* Security regression test for import sanitising."
+TC-41 Import an old single-film export,Task,Medium,cinemap-test,data,"*Preconditions:* An export from before multi-film support (one film object per country). Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Import the file and accept.
+
+*Expected result:*
+* Each country gets that film as its only, favourite film."
+TC-42 Reset all picks with confirmation,Task,High,cinemap-test,data,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Press ""Reset"".
+# Press Cancel.
+# Press ""Reset"" again, then ""Reset map"".
+# Reload.
+
+*Expected result:*
+* The dialog says it removes ""2 films across 2 countries"" and focuses Cancel.
+* Cancel keeps everything.
+* ""Reset map"" empties the map and list, resets zoom, and disables the Reset button.
+* Nothing comes back after reload."
+TC-43 Reset is disabled with no picks,Task,Low,cinemap-test,data,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Look at the footer.
+
+*Expected result:*
+* ""Reset"" is disabled."
+TC-44 Export poster wall image,Task,Medium,cinemap-test,data,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Press ""Export poster wall"" in the header.
+# With no picks, press it again.
+
+*Expected result:*
+* A file named {{cinemap-poster-wall.png}} downloads, one tile per picked country in alphabetical order.
+* With no picks an alert says ""Pick at least one film before exporting a poster wall."""
+TC-45 Theme toggle is remembered,Task,Low,cinemap-test,settings,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Press the theme button.
+# Reload.
+
+*Expected result:*
+* The page switches to dark theme without a flash of the light theme after reload.
+* Pressing again switches back to light."
+TC-46 Welcome sheet on first visit and About button,Task,Medium,cinemap-test,settings,"*Preconditions:* Empty storage (do not skip onboarding).
+
+*Steps:*
+# Open the app.
+# Press ""Got it — let's explore"".
+# Reload.
+# Press the About button.
+
+*Expected result:*
+* The welcome sheet opens on first visit with focus inside it.
+* It does not reappear after reload.
+* About reopens the same sheet; Esc closes it and returns focus to the About button.
+
+*Automation hint:* Do not use {{openApp}}: it skips onboarding."
+TC-47 Set and remove an OMDb API key,Task,Low,cinemap-test,settings,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open About, press the key button, enter a key, OK.
+# Repeat with an empty value.
+
+*Expected result:*
+* Status shows ""IMDb key set ✓"", then ""no IMDb key set""."
+TC-48 Keyboard: move around the map and open a country,Task,High,cinemap-test,a11y,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Press Tab until a country on the map is focused.
+# Use the arrow keys.
+# Press Enter.
+
+*Expected result:*
+* The map is a single Tab stop with a visible outline on the focused country and its name in the caption.
+* Arrow keys move to the nearest country in that direction, panning if needed.
+* Enter opens that country.
+* Screen readers announce e.g. ""France: Amélie""."
+"TC-49 Dialogs move, keep and return focus",Task,High,cinemap-test,a11y,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Focus France on the map and press Enter.
+# Press Tab 15 times.
+# Press Esc.
+
+*Expected result:*
+* Focus moves into the dialog, which is announced as ""France"".
+* Tab never leaves the dialog.
+* Esc closes it and focus returns to France."
+TC-50 Closed dialogs are not reachable,Task,Medium,cinemap-test,a11y,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Tab through the whole page.
+
+*Expected result:*
+* Focus never lands on hidden Reset, About or country dialog buttons."
+TC-51 List tiles and dialog buttons work by keyboard and have names,Task,Medium,cinemap-test,a11y,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# In List view, Tab to a tile and press Enter.
+# In the dialog, Tab to the star and press Enter.
+
+*Expected result:*
+* Tiles are buttons named by their text, e.g. ""France Amélie 2001 · Jean-Pierre Jeunet"".
+* Close, favourite and remove buttons are named, e.g. ""Remove Amélie (2001)""; the star reports on/off and keeps focus after pressing."
+TC-52 Film title field works as a combobox for screen readers,Task,Medium,cinemap-test,a11y,"*Preconditions:* Local film database loaded. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open France, add film, type ""La Haine"", press Arrow Down.
+
+*Expected result:*
+* The field is announced as ""Film title"", expanded, with the highlighted suggestion active.
+* Result count is announced, e.g. ""1 suggestion""."
+TC-53 No automated accessibility violations,Task,Medium,cinemap-test,a11y,"*Preconditions:* Picks saved: France = Amélie (2001, Jean-Pierre Jeunet), Japan = Spirited Away (2001, Hayao Miyazaki).
+
+*Steps:*
+# Run axe-core on map view, list view, country dialog, add form, About and Reset dialogs, in both themes at 375 px and 1280 px.
+
+*Expected result:*
+* No WCAG 2.1 A/AA violations.
+
+*Automation hint:* Inject axe-core with {{page.addScriptTag}} and call {{axe.run()}}."
+TC-54 Reduced motion,Task,Low,cinemap-test,a11y,"*Preconditions:* System setting ""reduce motion"" on (or emulated).
+
+*Steps:*
+# Open and close a dialog, zoom the map, hover a list tile.
+
+*Expected result:*
+* Dialogs appear without sliding, map zoom jumps without animating, posters do not zoom on hover.
+
+*Automation hint:* {{page.emulateMedia(reducedMotion: 'reduce')}}"
+TC-55 Phone layout and tap targets,Task,Medium,cinemap-test,mobile,"*Preconditions:* Phone sizes 320x568, 375x812 and 393x852, touch emulation. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open the app, the list, a country dialog and the add form.
+
+*Expected result:*
+* No horizontal scrolling.
+* Every button and field is at least 44 px tall or wide (Map/List toggle included).
+* Inputs are 16 px text, so iOS does not zoom on focus.
+* The country dialog opens as a bottom sheet."
+TC-56 Phone in landscape,Task,Medium,cinemap-test,mobile,"*Preconditions:* Viewport 844x390, touch. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open the app.
+
+*Expected result:*
+* Compact header (no big title), map at least 190 px tall, all three zoom buttons inside the map, legend hidden."
+TC-57 Film database loads off the main thread,Task,Medium,cinemap-test,performance,"*Preconditions:* Chrome with 4x CPU slowdown. Fresh browser profile (empty storage), welcome sheet dismissed.
+
+*Steps:*
+# Open the app and wait for the film database to load.
+# Interact with the map while it loads.
+
+*Expected result:*
+* The database reports 249,950 titles.
+* No main-thread task longer than 200 ms while it loads; the map stays responsive.
+
+*Automation hint:* {{waitForMovieDb(page)}}; measure with a PerformanceObserver for 'longtask'."
+TC-58 Film database works without Web Workers,Task,Low,cinemap-test,performance,"*Preconditions:* Web Worker unavailable (e.g. window.Worker removed before load).
+
+*Steps:*
+# Open the app, wait for the database, search ""La Haine"" in France.
+
+*Expected result:*
+* The database still loads (on the main thread) and search works."
+TC-59 Data Saver delays the 10 MB download,Task,Low,cinemap-test,performance,"*Preconditions:* Data Saver on (navigator.connection.saveData = true).
+
+*Steps:*
+# Open the app and wait 5 seconds.
+# Open any country.
+
+*Expected result:*
+* Nothing is downloaded before a country is opened.
+* Opening a country starts the download."
+"TC-60 Country matching is exact, with known aliases",Task,High,cinemap-test,data-quality,"*Preconditions:* Local film database loaded.
+
+*Steps:*
+# Check matches for: Niger vs Nigeria, Oman vs Romania, Guinea vs Papua New Guinea, Sudan vs South Sudan, United States vs United States of America, Czech Republic vs Czechia.
+
+*Expected result:*
+* The first four do not match.
+* The last two match.
+* Surprise me for Oman never returns a Romanian film.
+
+*Automation hint:* {{page.evaluate(""countryStringsMatch('Niger', 'Nigeria')"")}}"
