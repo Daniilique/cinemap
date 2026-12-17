@@ -500,7 +500,7 @@
   .google-field:focus-within { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
   .google-icon { flex-shrink:0; display:flex; color: var(--text-2); }
   .google-icon svg { width: 18px; height: 18px; }
-  .google-field input { flex:1; min-width:0; background: transparent; border: none; color: var(--text); font-size: 15px; outline:none; }
+  .google-field input { flex:1; min-width:0; align-self: stretch; padding: 0; background: transparent; border: none; color: var(--text); font-size: 15px; outline:none; }
   .google-field input::placeholder { color: var(--text-2); }
   .suggest-dropdown {
     position: absolute; left:0; right:0; top: calc(100% + 6px); z-index: 4;
@@ -549,6 +549,25 @@
     .progress-num { font-size: 32px; }
   }
 
+  /* Phones in landscape: too short for the big hero, so use the compact phone header and give
+     the height to the map. */
+  @media (max-height: 500px) {
+    .wrap { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .bar { height: 46px; }
+    .brand { font-size: 22px; }
+    .hero { display: flex; align-items: center; padding: 0 0 8px; }
+    .hero > div:first-child { display: none; }
+    .progress { flex: 1; text-align: left; min-width: 0; display:flex; align-items:center; gap: 10px; }
+    .progress-num { font-size: 15px; font-weight: 400; letter-spacing: -0.01em; }
+    .progress-num b { font-weight: 700; }
+    .progress-label { margin: 0; display:inline; font-size: 13px; }
+    .progress-track { flex: 1; margin: 0; }
+    .map-card, .list-card { margin-top: 8px; }
+    .map-legend, .footer-note { display: none; }
+    .app-footer { margin-top: 6px; }
+    .zoom-controls { top: 8px; right: 8px; gap: 6px; }
+  }
+
   /* ===================== TABLET / PHONE ===================== */
   @media (max-width: 720px) {
     .wrap { padding: 0 16px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
@@ -586,11 +605,13 @@
   /* ===================== TOUCH: 44px hit areas, 16px inputs (no iOS focus zoom) ===================== */
   @media (pointer: coarse) {
     .icon-btn, .zoom-controls button, .search-clear, .star-btn, .row-remove, .modal-close { width: var(--tap); height: var(--tap); }
-    .view-btn { height: 38px; min-width: var(--tap); justify-content: center; }
+    .view-btn { height: 38px; min-width: var(--tap); justify-content: center; position: relative; }
+    .view-btn::after { content: ''; position: absolute; inset: -3px -1px; } /* covers the toggle's padding: 44px hit area */
     .view-toggle { padding: 3px; }
+    .manual-fields input { height: var(--tap); }
     #search { height: var(--tap); }
     .io-btn { height: var(--tap); padding: 0 16px; }
-    .back-link { min-height: var(--tap); }
+    .back-link { min-height: var(--tap); min-width: var(--tap); }
     .key-btn, .about-credits a { display:inline-flex; align-items:center; min-height: var(--tap); }
   }
   @media (max-width: 720px), (pointer: coarse) {
@@ -2389,7 +2410,7 @@ function resetMapView() {
 function zoomToCountry(code) {
   const el = document.querySelector('#map-svg [id="' + CSS.escape(code) + '"]');
   if (!el || !el.getBBox) return;
-  const bb = el.getBBox();
+  const bb = (el.querySelector('.mainland') || el).getBBox(); // France, not France + French Guiana
   const ar = BASE_VB.w / BASE_VB.h;
   let w = Math.max(bb.width * 1.8, bb.height * 1.8 * ar);
   w = clampNum(w, BASE_VB.w / MAX_SCALE, BASE_VB.w);
@@ -2499,12 +2520,20 @@ function setupMapZoomPan() {
 
 function setupMapEvents() {
   const svg = document.getElementById('map-svg');
+  let lastPointerType = 'mouse';
+  svg.addEventListener('pointerdown', (e) => { lastPointerType = e.pointerType; }, true);
   svg.addEventListener('click', (e) => {
     if (dragMoved) { dragMoved = false; return; } // that was a pan, not a tap
     const target = e.target.closest('[id]');
-    if (!target || !target.id || target.id === 'map-svg') return;
-    if (!COUNTRY_NAMES[target.id]) return;
-    openModal(target.id);
+    const code = target && COUNTRY_NAMES[target.id] ? target.id : null;
+    // A fingertip can't pick Luxembourg out of a phone-sized world: zoom in around it first.
+    const factor = lastPointerType !== 'mouse' && e.detail !== 0 ? tapZoomFactor(e.clientX, e.clientY, code) : 0;
+    if (factor) {
+      const p = screenToSvg(e.clientX, e.clientY);
+      animateViewBoxTo(zoomedVb(vb, factor, p.x, p.y), 320);
+      return;
+    }
+    if (code) openModal(code);
   });
   // Hover caption follows a real mouse only; a tap's synthetic mouse events would leave it stuck.
   svg.addEventListener('pointermove', (e) => {
@@ -2516,6 +2545,30 @@ function setupMapEvents() {
   svg.addEventListener('pointerleave', () => { document.getElementById('hover-name').textContent = ''; });
   setupMapZoomPan();
   setupMapKeyboard();
+}
+
+// Touch taps on or near a country drawn smaller than TINY_COUNTRY_PX are ambiguous (a fingertip
+// covers ~40px, so under 10px a first tap is mostly a guess). The first such tap zooms in around
+// the finger, far enough that the smallest of those countries becomes tappable, and the second
+// tap opens one. At (nearly) full zoom every tap opens. Mouse and keyboard always open directly.
+const TINY_COUNTRY_PX = 10;
+const TAP_SLOP_PX = 4;
+
+// Returns the zoom factor to apply before this tap can be trusted, or 0 if it can open now.
+function tapZoomFactor(x, y, hitCode) {
+  if (currentScale() >= MAX_SCALE * 0.95) return 0;
+  let smallest = Infinity;
+  for (const code of Object.keys(COUNTRY_NAMES)) {
+    const el = mapCountryEl(code);
+    if (!el) continue;
+    const r = (el.querySelector('.mainland') || el).getBoundingClientRect();
+    const size = Math.max(r.width, r.height);
+    if (!r.width || size >= TINY_COUNTRY_PX) continue;
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+    if (code === hitCode || Math.hypot(dx, dy) <= TAP_SLOP_PX) smallest = Math.min(smallest, size);
+  }
+  if (smallest === Infinity) return 0;
+  return clampNum((TINY_COUNTRY_PX * 1.25) / Math.max(smallest, 0.5), 2, MAX_SCALE);
 }
 
 /* ---------------- Map keyboard access ---------------- */
