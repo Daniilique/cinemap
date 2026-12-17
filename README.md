@@ -17,7 +17,7 @@ Think of those scratch-off travel maps people use to mark every country they've 
 - 🎲 **Surprise me** — don't have a film in mind? Get a random, genuinely verified pick for the selected country
 - ✍️ **Add anything custom** — can't find something in search (obscure, personal, or fan-made)? Add it manually with your own title, year, director, and poster link
 - ⭐ **Multiple films per country** — add as many as you want, star one as your favorite to show on the map and list
-- 🎬 **Two views** — the world map, or a tile grid showing every pick at a glance, including a Live-Tile-style flip animation between poster and details
+- 🎬 **Two views** — the world map, or a tile grid showing every pick at a glance: poster, title, year and director on each tile
 - ☀️🌙 **Light and Noir themes**
 - 🖼️ **Poster wall export** — download a composite image of everything you've picked, with country name and flag on each tile
 - ⬇️⬆️ **Backup/restore** — export and import your picks as a JSON file

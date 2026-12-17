@@ -311,7 +311,7 @@
   }
   .list-row > span { display: block; }
   .list-row.picked {
-    grid-column: span 2; grid-row: span 3; padding: 0; perspective: 900px;
+    grid-column: span 2; grid-row: span 3; padding: 12px;
     background: var(--tile-picked); box-shadow: none;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -324,27 +324,25 @@
   .list-film.empty { color: var(--text-2); }
   .list-row.picked .list-country, .list-row.picked .list-film { color: #fff; }
   .list-row.picked .list-country { font-size: 15px; }
-  .list-row.picked .list-film { font-size: 13px; opacity: .9; }
+  .list-row.picked .list-film { font-size: 13px; opacity: .92; }
+  .list-row.picked .list-meta { font-size: 12px; margin-top: 2px; color: rgba(255,255,255,0.78); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* On the plain red tile, translucent white drops below 4.5:1, so keep the text solid */
+  .list-row.picked:not(.has-poster) .list-film, .list-row.picked:not(.has-poster) .list-meta { color: #fff; opacity: 1; }
 
-  /* Live-tile "peek": the info face turns over on hover/focus only (no idle motion) */
-  .flip-inner {
-    display: block; position: relative; width:100%; height:100%; transform-style: preserve-3d;
-    transition: transform 500ms var(--ease-in-out);
+  /* Picked tile: poster on its own layer behind the text, so hover can ease it in a touch without
+     scaling the text. Everything (title, year, director) is on the front: nothing is hidden. */
+  .tile-poster {
+    position: absolute; inset: 0; z-index: 0;
+    background-size: cover; background-position: center;
+    transition: transform 400ms var(--ease-out);
   }
+  .list-row.picked > :not(.tile-poster) { position: relative; z-index: 1; }
   @media (hover: hover) and (pointer: fine) {
-    .list-row.picked:hover .flip-inner { transform: rotateX(180deg); }
+    .list-row.picked:hover .tile-poster { transform: scale(1.04); }
+    .list-row.picked:not(.has-poster):hover { background: var(--accent-press); }
   }
-  .list-row.picked:focus-visible .flip-inner { transform: rotateX(180deg); }
-  .flip-face {
-    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-    display:flex; flex-direction:column; justify-content:flex-end; padding: 12px;
-    background-size: cover; background-position: center; background-color: var(--tile-picked);
-  }
-  .flip-back { transform: rotateX(180deg); background-color: var(--tile-picked); justify-content: flex-end; }
-  .flip-back .list-flag { font-size: 28px; }
-  .flip-back .list-film { white-space: normal; font-size: 14px; line-height: 1.35; opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
-    .flip-inner { transition: none; }
+    .tile-poster { transition: none; }
   }
 
   /* ===================== FOOTER ===================== */
@@ -1683,22 +1681,15 @@ function renderListView(filterQuery) {
       const flag = flagEmoji(code);
 
       if (movie) {
-        const posterStyle = hasPoster
-          ? ' style="background-image: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.9) 100%), url(&quot;' + escapeAttr(cssUrl(movie.posterUrl)) + '&quot;);"'
-          : '';
-        const backMeta = (movie.year || '') + (movie.director ? (movie.year ? ' · ' : '') + movie.director : '');
+        const meta = [movie.year, movie.director].filter(Boolean).join(' · ');
         html += '<button type="button" class="list-row picked' + (hasPoster ? ' has-poster' : '') + '" data-fk="tile-' + code + '" title="' + escapeAttr(tooltip) + '" onclick="openModal(\'' + code + '\')">';
-        html += '<span class="flip-inner">';
-        html += '<span class="flip-face flip-front"' + posterStyle + '>';
+        if (hasPoster) {
+          html += '<span class="tile-poster" aria-hidden="true" style="background-image: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.92) 100%), url(&quot;' + escapeAttr(cssUrl(movie.posterUrl)) + '&quot;);"></span>';
+        }
         html += '<span class="list-flag" aria-hidden="true">' + flag + '</span>';
         html += '<span class="list-country">' + escapeHtml(name) + '</span>';
         html += '<span class="list-film picked">' + escapeHtml(movie.title) + '</span>';
-        html += '</span>';
-        html += '<span class="flip-face flip-back" aria-hidden="true">';
-        html += '<span class="list-flag" aria-hidden="true">' + flag + '</span>';
-        html += '<span class="list-film picked">' + escapeHtml(backMeta || name) + '</span>';
-        html += '</span>';
-        html += '</span>';
+        if (meta) html += '<span class="list-meta">' + escapeHtml(meta) + '</span>';
         html += '</button>';
       } else {
         html += '<button type="button" class="list-row" data-fk="tile-' + code + '" title="' + escapeAttr(tooltip) + '" onclick="openModal(\'' + code + '\')">';
