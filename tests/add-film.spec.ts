@@ -145,9 +145,16 @@ test.describe('Add a film', () => {
     });
 
     await test.step('Type "Сталкер": status reads "Searching Russian Wikipedia…"', async () => {
+      // The status only shows until the (mocked, instant) search answers, so record every text
+      // the suggestion list shows instead of hoping to look at the right moment.
+      await page.evaluate(() => {
+        const list = document.getElementById('suggest-dropdown')!;
+        const seen: string[] = ((window as any).__suggestTexts = []);
+        new MutationObserver(() => seen.push(list.textContent || '')).observe(list, { childList: true, subtree: true, characterData: true });
+      });
       const russianSearch = page.waitForRequest((r) => r.url().startsWith('https://ru.wikipedia.org/w/api.php'));
       await app.titleInput.fill('Сталкер');
-      await expect(app.suggestionList).toContainText('Searching Russian Wikipedia…');
+      await expect.poll(() => page.evaluate(() => (window as any).__suggestTexts as string[])).toContain('Searching Russian Wikipedia…');
       await test.step('The search goes to ru.wikipedia.org', async () => {
         await russianSearch;
       });
