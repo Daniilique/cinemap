@@ -14,12 +14,12 @@ npx playwright install chromium
 
 npx http-server -p 4173 -s .               # serve locally (fetch of movies.jsonl.gz fails on file://)
 npx playwright test                        # run all E2E tests (auto-starts http-server on :4173)
-npx playwright test tests/films.spec.ts    # one file
+npx playwright test tests/<file>.spec.ts   # one file
 npx playwright test -g "favourite"         # tests matching a title
 npx playwright test --ui                   # interactive runner
 ```
 
-`package.json` has no real `test` / `test:ui` scripts yet, even though the README mentions `npm test`. Use `npx playwright test` directly, as CI does (`.github/workflows/test.yml`, Node 22, Chromium only, 1 retry on CI). There is no linter or type-check step.
+`package.json` has no real `test` / `test:ui` scripts yet, even though the README mentions `npm test`. Use `npx playwright test` directly, as CI does (`.github/workflows/test.yml`, Node 22, Chromium only, 1 retry on CI, `--pass-with-no-tests` while the suite is being rewritten). There is no linter or type-check step.
 
 ## Architecture of `index.html`
 
@@ -31,22 +31,22 @@ The single `<script>` block at the bottom is organized into `/* ---- Section ---
 - **In-memory state**: `overrides[code]` mirrors stored picks. `removed[code]` makes deletes stick before the async write resolves. `normalizeCountryData()` migrates the legacy single-movie shape into `{movies, favoriteId}`, so any data read from storage or a JSON import should go through it.
 - **Country codes**: lowercase ISO-3166 alpha-2, matching SVG element ids in the inline map (`#map-svg`). Multi-part countries (fr, us, no, ru…) are `<g id=code>` groups with a `path.mainland`. Names come from `COUNTRY_NAMES`. `_somaliland` is a non-ISO special case.
 - **Search pipeline** (`searchFilmSuggestions`): `detectQueryLang()` picks a language from the query's script.
-  1. If the language is `en` and `MOVIE_DB` is loaded, `searchLocalMovieDb()` runs (tiers: exact, then prefix, then substring; country-verified rows sorted first). Each result is then enriched with a director (and a poster only if TMDB had none) from OMDb, falling back to Wikipedia.
+  1. If the language is `en` or `es` (accented Latin such as "Amélie" is detected as `es`) and `MOVIE_DB` is loaded, `searchLocalMovieDb()` runs (tiers: exact, then prefix, then substring; country-verified rows sorted first, but one slot is always kept for an exact title match). Each result is then enriched with a director (and a poster only if TMDB had none) from OMDb, falling back to Wikipedia.
   2. Otherwise, OMDb search runs if the user has set a key.
   3. Otherwise, Wikipedia search runs in the detected language edition (`FILM_WORD`, `looksLikeFilmPage`).
-
-  Known bug: accented Latin (e.g. "Amélie") is detected as `es` and skips the local DB. `tests/network.spec.ts` covers this with a `test.fail`. Remove `.fail` once it's fixed.
-- **Local DB**: `loadMovieDatabase()` fetches and gunzips `movies.jsonl.gz` with `DecompressionStream`. It runs in the background (not awaited in `init()`), so search has to keep working while `MOVIE_DB` is empty. Row shape: `{tmdb_id, title, year, countries: [TMDB country names], poster_path}`. Country names are matched against `COUNTRY_NAMES` loosely, by substring in either direction (`countryStringsMatch`).
-- **Posters**: selected posters are embedded as data URLs (`posterDataUrl`, max 2 MB) so picks work offline and in the poster-wall canvas export.
-- **Map zoom/pan**: done by manipulating the SVG `viewBox` (`BASE_VB`, scale 1–8), not CSS transforms.
+- **Local DB**: `loadMovieDatabase()` fetches and gunzips `movies.jsonl.gz` with `DecompressionStream`. It runs in the background (not awaited in `init()`), so search has to keep working while `MOVIE_DB` is empty. Row shape: `{tmdb_id, title, year, countries: [TMDB country names], poster_path}`. Country names are matched against `COUNTRY_NAMES` exactly (case/accent-insensitive) plus the `COUNTRY_ALIASES` table for TMDB/OMDb naming differences (`countryStringsMatch`, `countryFieldMatches`). Never go back to substring matching: it made Oman match Romania and Niger match Nigeria.
+- **Posters**: selected posters are embedded as data URLs (`posterDataUrl`, downscaled to 185px-wide JPEG) so picks work offline and in the poster-wall canvas export. localStorage is ~5 MB, so save paths check `storageSet`'s return value and roll back on failure.
+- **Imported data**: movie ids are interpolated into inline `onclick` handlers, so `normalizeCountryData()` only keeps ids matching `[A-Za-z0-9_-]` and coerces fields to strings. Poster URLs inside CSS `url()` go through `cssUrl()`.
+- **Map zoom/pan**: done by manipulating the SVG `viewBox`, not CSS transforms. `WORLD` is the map's extent; `BASE_VB` is the starting view fitted to the element's aspect ratio (`fitMapToElement`, re-run on resize), scale 1–8. Button/search/reset zooms tween via `animateViewBoxTo`; wheel/pan/pinch call `cancelMapAnimation()` first.
 
 ## Tests
 
-Playwright + TypeScript in `tests/`. `tests/helpers.ts` is the entry point for new tests:
+Playwright + TypeScript in `tests/`. The spec files were deleted to be rewritten; only `tests/helpers.ts` remains, and it is the entry point for new tests:
 - `openApp(page, picks?)` mocks the network, skips onboarding, seeds `movie:*` keys, and waits for the map.
 - `mockNetwork` aborts **all** non-localhost requests, then stubs TMDB images and the Wikipedia search/summary APIs with fixed data (`WIKI_DIRECTOR`). Tests must not depend on real external services.
 - `country(page, code)` locates a clickable country path, handling multi-part countries.
 - `acceptDialogs(page)` auto-accepts `confirm`/`alert` and records the messages.
+- `waitForMovieDb(page)` waits for the background DB load (`MOVIE_DB` is a top-level `let`, not a `window` property).
 
 The real `movies.jsonl.gz` is served in tests, so local DB searches use actual data. For example, "La Haine" is an exact match tagged France only.
 
