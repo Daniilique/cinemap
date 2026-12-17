@@ -261,11 +261,6 @@ test.describe('Accessibility', () => {
     });
 
     test('TC-54 Reduced motion: posters do not zoom on hover', tc('TC-54'), async ({ app, page }) => {
-      // Known bug: the reduced-motion CSS removes the transition but keeps the 1.04 hover scale.
-      // Fix: inside @media (prefers-reduced-motion: reduce) add
-      //   .list-row.picked:hover .tile-poster { transform: none; }
-      // then delete this test.fail line.
-      test.fail(true, 'Known bug: poster still scales on hover with reduced motion');
       const picks = { ...PICKS, fr: { movies: [{ ...PICKS.fr.movies[0], posterUrl: POSTER_URL }], favoriteId: 'm1' } };
       await app.open(picks);
 

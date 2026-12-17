@@ -342,7 +342,7 @@
     .list-row.picked:not(.has-poster):hover { background: var(--accent-press); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .tile-poster { transition: none; }
+    .tile-poster, .list-row.picked:hover .tile-poster { transition: none; transform: none; }
   }
 
   /* ===================== FOOTER ===================== */
@@ -2362,9 +2362,11 @@ function zoomAt(factor, cx, cy) {
 // the input directly). Always starts from the current view, so it can be interrupted by any
 // pan, pinch or wheel, which call cancelMapAnimation() and continue from where it stopped.
 let mapAnimFrame = null;
+let mapAnimTarget = null; // where the running tween ends; null when the map is still
 function cancelMapAnimation() {
   if (mapAnimFrame) cancelAnimationFrame(mapAnimFrame);
   mapAnimFrame = null;
+  mapAnimTarget = null;
 }
 function animateViewBoxTo(target, duration) {
   cancelMapAnimation();
@@ -2373,6 +2375,7 @@ function animateViewBoxTo(target, duration) {
     vb = target; applyViewBox(); return;
   }
   const from = { ...vb };
+  mapAnimTarget = target;
   const start = performance.now();
   duration = duration || 280;
   const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -2385,12 +2388,16 @@ function animateViewBoxTo(target, duration) {
     };
     applyViewBox();
     mapAnimFrame = t < 1 ? requestAnimationFrame(step) : null;
+    if (!mapAnimFrame) mapAnimTarget = null;
   };
   mapAnimFrame = requestAnimationFrame(step);
 }
 
+// Presses made mid-zoom build on where that zoom was heading, so a quick burst adds up to the
+// same zoom as slow presses; the motion itself still starts from the current view.
 function zoomButton(factor) {
-  animateViewBoxTo(zoomedVb(vb, factor, vb.x + vb.w / 2, vb.y + vb.h / 2), 220);
+  const base = mapAnimTarget || vb;
+  animateViewBoxTo(zoomedVb(base, factor, base.x + base.w / 2, base.y + base.h / 2), 220);
 }
 
 function resetMapView() {

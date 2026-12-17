@@ -69,13 +69,10 @@ test.describe('World map', () => {
       expect(await app.scale()).toBeCloseTo(1.4, 2);
     });
 
-    await test.step('Zoom in stops at 8x', async () => {
-      // One press at a time: presses made while the zoom is still animating start from the
-      // half-way view, so a fast burst of presses zooms in less than the same presses made slowly.
-      for (let i = 0; i < 8; i++) {
-        await zoomIn.click();
-        await app.mapSettled();
-      }
+    await test.step('Zoom in stops at 8x, even when pressed quickly', async () => {
+      // Presses made while a zoom is still animating must add up, not restart from the half-way view
+      for (let i = 0; i < 8; i++) await zoomIn.click({ delay: 0 });
+      await app.mapSettled();
       expect(await app.scale()).toBeCloseTo(8, 2);
     });
 
