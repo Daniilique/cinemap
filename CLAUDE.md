@@ -23,7 +23,7 @@ npx playwright test --grep @high           # by tag: priority (@high/@medium/@lo
 npx playwright test --project=chromium     # one browser: chromium, firefox or webkit (all three by default)
 ```
 
-Tests run one at a time (`workers: 1`) in three projects: Chromium, Firefox and WebKit. CI (`.github/workflows/test.yml`, Node 22, all three browsers, 1 retry) runs `npm run typecheck` and `npm test` and uploads the HTML report on failure. There is no linter.
+Tests run one at a time (`workers: 1`) in three projects: Chromium, Firefox and WebKit. CI (`.github/workflows/test.yml`, Node 22, 1 retry) runs one job per browser in parallel (`npm test -- --project=<browser>`, `fail-fast: false`); the Chromium job also runs `npm run typecheck`. A failing job uploads its HTML report as `playwright-report-<browser>`. There is no linter.
 
 ## Architecture of `index.html`
 

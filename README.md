@@ -40,7 +40,7 @@ Nothing to install to use the app. Either:
 
 ## Testing
 
-End-to-end tests are written with [Playwright](https://playwright.dev/) and TypeScript, and run automatically on every push and pull request via GitHub Actions.
+End-to-end tests are written with [Playwright](https://playwright.dev/) and TypeScript, and run automatically on every push and pull request via GitHub Actions, with one job per browser running side by side. If a job fails, its HTML report is attached to the run as `playwright-report-<browser>`.
 
 ```bash
 npm install
