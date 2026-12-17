@@ -424,7 +424,8 @@ TC-44 Export poster wall image,Task,Medium,cinemap-test,data,"*Preconditions:* P
 # With no picks, press it again.
 
 *Expected result:*
-* A file named {{cinemap-poster-wall.png}} downloads, one tile per picked country in alphabetical order.
+* A file named {{cinemap-poster-wall.png}} downloads, one tile per picked country in alphabetical order, drawn at 2x resolution.
+* A poster saved as a web link is fetched and drawn; a film with no poster gets a title card with its title, year and director.
 * With no picks an alert says ""Pick at least one film before exporting a poster wall."""
 TC-45 Theme toggle is remembered,Task,Low,cinemap-test,settings,"*Preconditions:* Fresh browser profile (empty storage), welcome sheet dismissed.
 

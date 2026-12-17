@@ -2927,25 +2927,55 @@ async function loadFlagImageForExport(code) {
   }
 }
 
-function wrapCanvasText(ctx, text, x, yCenter, maxWidth, lineHeight, maxLines) {
-  const words = text.split(' ');
+// Splits text into at most maxLines lines that fit maxWidth. A line that is still too wide (a long
+// word, or the last line when text is left over) is cut and ends in "…".
+function fitCanvasLines(ctx, text, maxWidth, maxLines) {
   const lines = [];
   let line = '';
-  for (const word of words) {
-    const test = (line ? line + ' ' : '') + word;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = test;
-    }
-    if (lines.length >= maxLines) break;
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const test = line ? line + ' ' + word : word;
+    if (!line || ctx.measureText(test).width <= maxWidth) line = test;
+    else { lines.push(line); line = word; }
   }
-  if (line && lines.length < maxLines) lines.push(line);
-  const startY = yCenter - ((lines.length - 1) * lineHeight) / 2;
-  lines.forEach((l, i) => ctx.fillText(l, x, startY + i * lineHeight));
+  if (line) lines.push(line);
+  const shown = lines.slice(0, maxLines);
+  if (lines.length > maxLines) shown[maxLines - 1] += ' ' + lines.slice(maxLines).join(' ');
+  return shown.map(l => {
+    if (ctx.measureText(l).width <= maxWidth) return l;
+    let t = l;
+    while (t.length > 1 && ctx.measureText(t + '\u2026').width > maxWidth) t = t.slice(0, -1);
+    return t.trimEnd() + '\u2026';
+  });
 }
 
+function roundedRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// A poster for the export: embedded (data:) posters as they are; a poster saved as a web link is
+// fetched now and embedded, so it can be drawn without tainting the canvas. Null if neither works.
+async function loadPosterForExport(url) {
+  if (!url) return null;
+  try {
+    const src = url.startsWith('data:') ? url : await Promise.race([
+      fetchImageAsDataUrl(url),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('poster timed out')), 6000)),
+    ]);
+    return await loadImageEl(src);
+  } catch (e) {
+    return null;
+  }
+}
+
+// The poster wall: a dark, print-like sheet in the app's own type and colours. One card per
+// picked country (alphabetical): the poster (or a designed title card when there is none), then
+// the flag, country, and film. Drawn at 2x for sharpness, less for very big walls, so the canvas
+// stays under the ~16.7 megapixel limit of mobile Safari.
 async function exportPosterWall() {
   const pickedCodes = Object.keys(COUNTRY_NAMES)
     .filter(c => getMovie(c))
@@ -2956,72 +2986,124 @@ async function exportPosterWall() {
     return;
   }
 
-  const posterW = 160, posterH = 240, captionH = 56, gap = 6;
-  const tileH = posterH + captionH;
-  const cols = Math.max(1, Math.min(12, Math.ceil(Math.sqrt(pickedCodes.length * 1.5))));
-  const rows = Math.ceil(pickedCodes.length / cols);
+  const FONT = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim() || 'system-ui, sans-serif';
+  const font = (weight, size) => weight + ' ' + size + 'px ' + FONT;
+  const C = { bg: '#0a0a0b', card: '#1c1c1e', card2: '#2c2c2e', text: '#f5f5f7', text2: '#a1a1a6', accent: '#d0213a', accentText: '#ff6b7a', line: 'rgba(255,255,255,0.10)' };
 
-  const canvas = document.createElement('canvas');
-  canvas.width = cols * posterW + (cols + 1) * gap;
-  canvas.height = rows * tileH + (rows + 1) * gap;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#1b1b1b';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const n = pickedCodes.length;
+  const posterW = 180, posterH = 270, captionH = 58, colGap = 20, rowGap = 28, pad = 40, headerH = 132, footerH = 64;
+  const cols = n <= 6 ? n : Math.min(10, Math.ceil(Math.sqrt(n * 1.6)));
+  const rows = Math.ceil(n / cols);
+  const gridW = cols * posterW + (cols - 1) * colGap;
+  const W = Math.max(gridW + pad * 2, 640);
+  const H = headerH + rows * (posterH + captionH) + (rows - 1) * rowGap + footerH;
+  const scale = Math.min(2, Math.sqrt(16e6 / (W * H)), 16000 / Math.max(W, H));
 
-  // Only embedded (data:) posters/flags are safe to draw on canvas without risking a
-  // cross-origin "tainted canvas" error that would block the whole export —
-  // posters that can't be embedded fall back to a flat placeholder tile with the title on it;
-  // flags that can't be fetched just leave the country name on its own, no flag drawn.
   const tiles = await Promise.all(pickedCodes.map(async code => {
     const movie = getMovie(code);
-    let img = null;
-    if (movie.posterUrl && movie.posterUrl.startsWith('data:')) {
-      try { img = await loadImageEl(movie.posterUrl); } catch (e) { img = null; }
-    }
-    const flagImg = await loadFlagImageForExport(code);
+    const [img, flagImg] = await Promise.all([loadPosterForExport(movie.posterUrl), loadFlagImageForExport(code)]);
     return { code, movie, img, flagImg };
   }));
 
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(W * scale);
+  canvas.height = Math.round(H * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic';
+
+  // Header: wordmark, title, and the count on the right.
+  ctx.fillStyle = C.accentText;
+  ctx.font = font(600, 13);
+  ctx.letterSpacing = '3px';
+  ctx.fillText('CINEMAP', pad, 52);
+  ctx.letterSpacing = '0px';
+  ctx.fillStyle = C.text;
+  ctx.font = font(200, 38);
+  ctx.fillText('My world in film', pad, 96);
+  ctx.textAlign = 'right';
+  ctx.font = font(200, 38);
+  ctx.fillText(String(n), W - pad, 96);
+  ctx.fillStyle = C.text2;
+  ctx.font = font(600, 13);
+  ctx.letterSpacing = '3px';
+  ctx.fillText(n === 1 ? 'COUNTRY' : 'COUNTRIES', W - pad + 3, 52); // +3: no trailing letter-space
+  ctx.letterSpacing = '0px';
+  ctx.textAlign = 'left';
+
+  const gridX = (W - gridW) / 2;
   tiles.forEach((tile, i) => {
-    const col = i % cols, row = Math.floor(i / cols);
-    const x = gap + col * (posterW + gap);
-    const y = gap + row * (tileH + gap);
+    const x = gridX + (i % cols) * (posterW + colGap);
+    const y = headerH + Math.floor(i / cols) * (posterH + captionH + rowGap);
+    const { movie } = tile;
 
+    ctx.save();
+    roundedRectPath(ctx, x, y, posterW, posterH, 10);
+    ctx.clip();
     if (tile.img) {
-      ctx.drawImage(tile.img, x, y, posterW, posterH);
+      // Cover-fit: fill the 2:3 card, cropping whatever doesn't fit.
+      const r = Math.max(posterW / tile.img.width, posterH / tile.img.height);
+      const sw = posterW / r, sh = posterH / r;
+      ctx.drawImage(tile.img, (tile.img.width - sw) / 2, (tile.img.height - sh) / 2, sw, sh, x, y, posterW, posterH);
     } else {
-      ctx.fillStyle = '#c4192d';
+      // Title card for a film without a poster.
+      const g = ctx.createLinearGradient(x, y, x + posterW, y + posterH);
+      g.addColorStop(0, C.card2);
+      g.addColorStop(1, C.card);
+      ctx.fillStyle = g;
       ctx.fillRect(x, y, posterW, posterH);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '600 14px Segoe UI, Tahoma, sans-serif';
-      ctx.textAlign = 'center';
-      wrapCanvasText(ctx, tile.movie.title, x + posterW / 2, y + posterH / 2, posterW - 20, 18, 4);
-      ctx.textAlign = 'left';
+      ctx.fillStyle = C.accent;
+      ctx.fillRect(x + 16, y + 20, 28, 3);
+      ctx.fillStyle = C.text;
+      ctx.font = font(600, 19);
+      fitCanvasLines(ctx, movie.title, posterW - 32, 5).forEach((l, k) => ctx.fillText(l, x + 16, y + 56 + k * 24));
+      if (movie.year) {
+        ctx.fillStyle = C.text2;
+        ctx.font = font(200, 30);
+        ctx.fillText(String(movie.year), x + 16, y + posterH - (movie.director ? 38 : 18));
+      }
+      if (movie.director) {
+        ctx.fillStyle = C.text2;
+        ctx.font = font(400, 12);
+        ctx.fillText(fitCanvasLines(ctx, movie.director, posterW - 32, 1)[0], x + 16, y + posterH - 18);
+      }
     }
+    ctx.restore();
+    roundedRectPath(ctx, x + 0.5, y + 0.5, posterW - 1, posterH - 1, 10);
+    ctx.strokeStyle = C.line;
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
-    // Caption strip below the poster: real flag artwork (not emoji — see loadFlagImageForExport)
-    // plus the country name, so the wall is identifiable at a glance.
-    const capY = y + posterH;
-    ctx.fillStyle = '#2b2b2b';
-    ctx.fillRect(x, capY, posterW, captionH);
-
-    let nameCenterY = capY + captionH / 2;
+    // Caption: flag and country, then the film. Real flag artwork, not emoji (see loadFlagImageForExport).
+    const capY = y + posterH + 22;
+    let nameX = x;
     if (tile.flagImg) {
-      const flagW = 26, flagH = Math.round(flagW * (tile.flagImg.height / tile.flagImg.width));
-      ctx.drawImage(tile.flagImg, x + posterW / 2 - flagW / 2, capY + 6, flagW, flagH);
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; // hairline so light flags stand off the dark caption strip
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + posterW / 2 - flagW / 2 + 0.5, capY + 6 + 0.5, flagW - 1, flagH - 1);
-      nameCenterY = capY + 6 + flagH + 15; // name sits below the flag instead of dead-center
+      const fw = 20, fh = Math.round(fw * tile.flagImg.height / tile.flagImg.width);
+      ctx.save();
+      roundedRectPath(ctx, x, capY - fh + 2, fw, fh, 2);
+      ctx.clip();
+      ctx.drawImage(tile.flagImg, x, capY - fh + 2, fw, fh);
+      ctx.restore();
+      nameX = x + fw + 8;
     }
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '600 12px Segoe UI, Tahoma, sans-serif';
-    ctx.textAlign = 'center';
-    const name = COUNTRY_NAMES[tile.code] || tile.code;
-    wrapCanvasText(ctx, name, x + posterW / 2, nameCenterY, posterW - 10, 14, 2);
-    ctx.textAlign = 'left';
+    ctx.fillStyle = C.text;
+    ctx.font = font(600, 14);
+    ctx.fillText(fitCanvasLines(ctx, COUNTRY_NAMES[tile.code] || tile.code, x + posterW - nameX, 1)[0], nameX, capY);
+    ctx.fillStyle = C.text2;
+    ctx.font = font(400, 12);
+    const film = movie.title + (movie.year ? ' \u00b7 ' + movie.year : '');
+    ctx.fillText(fitCanvasLines(ctx, film, posterW, 1)[0], x, capY + 20);
   });
+
+  // Footer
+  ctx.fillStyle = C.text2;
+  ctx.font = font(400, 12);
+  ctx.fillText('Made with CINEMAP', pad, H - 28);
+  ctx.textAlign = 'right';
+  ctx.fillText('daniilique.github.io/cinemap', W - pad, H - 28);
+  ctx.textAlign = 'left';
 
   let dataUrl;
   try {

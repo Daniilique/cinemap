@@ -213,9 +213,11 @@ test.describe('Export, import and reset', () => {
   });
 
   test('TC-44 Export poster wall image', tc('TC-44'), async ({ app, page }) => {
-    await app.open(PICKS);
+    // France's poster is saved as a web link (as happens when it couldn't be embedded at save time).
+    await app.open({ ...PICKS, fr: { ...PICKS.fr, movies: [{ ...PICKS.fr.movies[0], posterUrl: POSTER_URL }] } });
 
     await test.step('Press "Export poster wall": cinemap-poster-wall.png downloads', async () => {
+      const posterFetched = page.waitForRequest(POSTER_URL);
       const download = page.waitForEvent('download');
       await page.getByRole('button', { name: 'Export poster wall' }).click();
       const file = await download;
@@ -224,8 +226,12 @@ test.describe('Export, import and reset', () => {
       expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a'); // PNG signature
       const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
       test.info().annotations.push({ type: 'Poster wall', description: `${width}×${height} px, ${png.length} bytes` });
-      expect(width).toBeGreaterThan(0);
+      // Two picks: a 640-point-wide sheet, drawn at 2x so it stays sharp.
+      expect(width).toBe(1280);
       expect(height).toBeGreaterThan(0);
+      await test.step('The poster saved as a link is fetched and drawn', async () => {
+        await posterFetched;
+      });
     });
 
     await test.step('With no picks, it shows an alert instead', async () => {
