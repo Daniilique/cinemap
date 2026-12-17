@@ -126,6 +126,11 @@
   button, input { font: inherit; color: inherit; letter-spacing: inherit; }
   button { -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  [tabindex="-1"]:focus { outline: none; } /* dialog containers take focus only so it lands inside */
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
   a { color: var(--accent-text); text-underline-offset: 2px; }
 
   /* Pressable elements: instant feedback on press (Apple), exact transition properties */
@@ -247,6 +252,11 @@
     #map-svg [id]:hover { fill: color-mix(in srgb, var(--map-filled) 35%, var(--map-empty)); }
     #map-svg [id].has-movie:hover { fill: var(--accent-press); }
   }
+  /* Keyboard focus is traced on the country's own outline (a CSS outline would frame its bounding box) */
+  #map-svg [id]:focus { outline: none; }
+  #map-svg [id]:focus-visible { fill: color-mix(in srgb, var(--map-filled) 35%, var(--map-empty)); stroke: var(--accent-text); stroke-width: 2; }
+  #map-svg [id].has-movie:focus-visible { fill: var(--accent-press); stroke: #fff; }
+  .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
   /* Floating map controls: frosted material over the map */
   .zoom-controls {
@@ -294,11 +304,12 @@
     grid-column: 1 / -1; align-self: end; font-size: 13px; color: var(--text-2); padding: 0 2px 4px; letter-spacing: 0;
   }
   .list-row {
-    position: relative; display:flex; flex-direction: column; justify-content: flex-end;
+    position: relative; display:flex; flex-direction: column; justify-content: flex-end; align-items: stretch;
     cursor:pointer; overflow: hidden; border-radius: var(--r-sm);
     background: var(--tile-empty); box-shadow: inset 0 0 0 1px var(--line);
-    padding: 10px;
+    padding: 10px; border: 0; color: inherit; text-align: left; width: 100%; height: 100%; min-width: 0;
   }
+  .list-row > span { display: block; }
   .list-row.picked {
     grid-column: span 2; grid-row: span 3; padding: 0; perspective: 900px;
     background: var(--tile-picked); box-shadow: none;
@@ -317,7 +328,7 @@
 
   /* Live-tile "peek": the info face turns over on hover/focus only (no idle motion) */
   .flip-inner {
-    position: relative; width:100%; height:100%; transform-style: preserve-3d;
+    display: block; position: relative; width:100%; height:100%; transform-style: preserve-3d;
     transition: transform 500ms var(--ease-in-out);
   }
   @media (hover: hover) and (pointer: fine) {
@@ -401,7 +412,7 @@
   .modal-body { padding: 4px 26px 24px; flex: 1; display: flex; flex-direction: column; }
   .modal-head .flag { font-size: 30px; line-height:1; }
   .modal-head .country-name {
-    font: 300 28px/1.1 var(--font-display); letter-spacing: -0.03em; color: var(--text);
+    margin: 0; font: 300 28px/1.1 var(--font-display); letter-spacing: -0.03em; color: var(--text);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .modal-close {
@@ -448,9 +459,14 @@
   .movie-list-label { font-size: 12px; color: var(--text-2); text-align:left; margin: 20px 0 8px; letter-spacing: 0; }
   .movie-list { display:flex; flex-direction:column; gap: 0; margin-top: 12px; border-radius: var(--r-md); overflow: hidden; background: var(--surface-2); }
   .movie-list-label + .movie-list { margin-top: 0; }
-  .movie-row { display:flex; align-items:center; gap: 12px; padding: 8px 6px 8px 10px; cursor:pointer; transition: background-color 120ms ease; }
+  .movie-row { display:flex; align-items:center; gap: 12px; padding: 8px 6px 8px 10px; transition: background-color 120ms ease; }
   .movie-row + .movie-row { box-shadow: 0 -0.5px 0 var(--line-strong); }
   @media (hover: hover) and (pointer: fine) { .movie-row:hover { background: var(--line); } }
+  .movie-row-edit {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; align-self: stretch;
+    background: none; border: 0; padding: 0; text-align: left; cursor: pointer; border-radius: var(--r-xs);
+  }
+  .movie-row-text, .movie-row-title, .movie-row-meta { display: block; }
   .movie-row-thumb { width:32px; height:48px; object-fit:cover; background: var(--surface); flex-shrink:0; border-radius: 4px; }
   .movie-row-text { flex:1; min-width:0; }
   .movie-row-title { font-size: 14px; font-weight: 600; color: var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing: -0.01em; }
@@ -511,6 +527,7 @@
   .form-actions { display:flex; gap: 8px; margin-top: auto; padding-top: 8px; }
   .form-actions button { flex:1; }
   .back-link {
+    background: none; border: 0; padding: 0;
     font-size: 14px; font-weight: 500; color: var(--accent-text); cursor:pointer; display:inline-flex; align-items:center;
     min-height: 32px; align-self: flex-start; border-radius: var(--r-xs);
   }
@@ -605,7 +622,7 @@
         <button type="button" class="icon-btn" onclick="exportPosterWall()" title="Export poster wall" aria-label="Export poster wall">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><path d="M12 15v6M9 18l3 3 3-3"/></svg>
         </button>
-        <button type="button" class="icon-btn" onclick="document.getElementById('welcome-overlay').classList.add('open')" title="About Cinemap" aria-label="About Cinemap">
+        <button type="button" class="icon-btn" onclick="openAbout()" title="About Cinemap" aria-label="About Cinemap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5v.01"/></svg>
         </button>
         <button type="button" id="theme-toggle" class="icon-btn theme-switch" onclick="toggleTheme()" title="Switch light/dark theme" aria-label="Dark theme" aria-pressed="false">
@@ -643,6 +660,7 @@
     <datalist id="country-list"><option value="Afghanistan"><option value="Albania"><option value="Algeria"><option value="Angola"><option value="Argentina"><option value="Armenia"><option value="Australia"><option value="Austria"><option value="Azerbaijan"><option value="Bahamas"><option value="Bangladesh"><option value="Belarus"><option value="Belgium"><option value="Belize"><option value="Benin"><option value="Bhutan"><option value="Bolivia"><option value="Bosnia and Herzegovina"><option value="Botswana"><option value="Brazil"><option value="Brunei"><option value="Bulgaria"><option value="Burkina Faso"><option value="Burundi"><option value="Cambodia"><option value="Cameroon"><option value="Canada"><option value="Central African Republic"><option value="Chad"><option value="Chile"><option value="China"><option value="Colombia"><option value="Congo"><option value="Costa Rica"><option value="Cote d'Ivoire"><option value="Croatia"><option value="Cuba"><option value="Cyprus"><option value="Czech Republic"><option value="DR Congo"><option value="Denmark"><option value="Djibouti"><option value="Dominican Republic"><option value="Ecuador"><option value="Egypt"><option value="El Salvador"><option value="Equatorial Guinea"><option value="Eritrea"><option value="Estonia"><option value="Eswatini"><option value="Ethiopia"><option value="Falkland Islands"><option value="Fiji"><option value="Finland"><option value="Fr. S. Antarctic Lands"><option value="France"><option value="Gabon"><option value="Gambia"><option value="Georgia"><option value="Germany"><option value="Ghana"><option value="Greece"><option value="Greenland"><option value="Guatemala"><option value="Guinea"><option value="Guinea-Bissau"><option value="Guyana"><option value="Haiti"><option value="Honduras"><option value="Hungary"><option value="Iceland"><option value="India"><option value="Indonesia"><option value="Iran"><option value="Iraq"><option value="Ireland"><option value="Israel"><option value="Italy"><option value="Jamaica"><option value="Japan"><option value="Jordan"><option value="Kazakhstan"><option value="Kenya"><option value="Kuwait"><option value="Kyrgyzstan"><option value="Laos"><option value="Latvia"><option value="Lebanon"><option value="Lesotho"><option value="Liberia"><option value="Libya"><option value="Lithuania"><option value="Luxembourg"><option value="Madagascar"><option value="Malawi"><option value="Malaysia"><option value="Mali"><option value="Malta"><option value="Mauritania"><option value="Mexico"><option value="Moldova"><option value="Mongolia"><option value="Montenegro"><option value="Morocco"><option value="Mozambique"><option value="Myanmar"><option value="Namibia"><option value="Nepal"><option value="Netherlands"><option value="New Caledonia"><option value="New Zealand"><option value="Nicaragua"><option value="Niger"><option value="Nigeria"><option value="North Korea"><option value="North Macedonia"><option value="Norway"><option value="Oman"><option value="Pakistan"><option value="Palestine"><option value="Panama"><option value="Papua New Guinea"><option value="Paraguay"><option value="Peru"><option value="Philippines"><option value="Poland"><option value="Portugal"><option value="Puerto Rico"><option value="Qatar"><option value="Romania"><option value="Russia"><option value="Rwanda"><option value="Saudi Arabia"><option value="Senegal"><option value="Serbia"><option value="Sierra Leone"><option value="Singapore"><option value="Slovakia"><option value="Slovenia"><option value="Solomon Islands"><option value="Somalia"><option value="Somaliland"><option value="South Africa"><option value="South Korea"><option value="South Sudan"><option value="Spain"><option value="Sri Lanka"><option value="Sudan"><option value="Suriname"><option value="Sweden"><option value="Switzerland"><option value="Syria"><option value="Taiwan"><option value="Tajikistan"><option value="Tanzania"><option value="Thailand"><option value="Timor-Leste"><option value="Togo"><option value="Trinidad and Tobago"><option value="Tunisia"><option value="Turkey"><option value="Turkmenistan"><option value="Uganda"><option value="Ukraine"><option value="United Arab Emirates"><option value="United Kingdom"><option value="United States"><option value="Uruguay"><option value="Uzbekistan"><option value="Vanuatu"><option value="Venezuela"><option value="Vietnam"><option value="Western Sahara"><option value="Yemen"><option value="Zambia"><option value="Zimbabwe"></datalist>
   </header>
 
+  <main class="stage">
   <div class="map-card" id="map-card">
     <div class="zoom-controls">
       <div class="zoom-group">
@@ -653,7 +671,8 @@
         <button type="button" onclick="resetMapView()" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M4.5 13.5A8 8 0 1 0 6.3 6.3L4 9"/></svg></button>
       </div>
     </div>
-    <svg id="map-svg" viewBox="30.767 241.591 784.077 458.627" xmlns="http://www.w3.org/2000/svg">
+    <p id="map-kbd-hint" class="sr-only">Use the arrow keys to move between countries, then Enter to open one. The list view has every country too.</p>
+    <svg id="map-svg" viewBox="30.767 241.591 784.077 458.627" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="World map" aria-describedby="map-kbd-hint" tabindex="-1">
 <g>
     <path id="_somaliland" d="M512.674,502.797l3.526,2.403l1.046-0.052l8.757-3.008l0.994,3.206l-0.701,2.706l-1.893,1.503l-4.729-0.302l-6.769-4.158L512.674,502.797L512.674,502.797z"/>
     <path id="ae" d="M528.466,468.135l0.753,3.008l8.522,0.752l0.596-6.172l1.644-0.897l0.448-2.257l-2.688,0.753l-2.99,4.521L528.466,468.135L528.466,468.135z"/>
@@ -1050,8 +1069,10 @@
   </div>
 
   <div class="list-card" id="list-card" style="display:none;">
+    <h2 class="sr-only">All countries</h2>
     <div id="list-body" class="list-body"></div>
   </div>
+  </main>
 
   <footer class="app-footer">
     <div class="data-io">
@@ -1065,11 +1086,11 @@
 
 </div>
 
-<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this) closeModal()">
-  <div class="modal-card" id="modal-card"></div>
+<div class="modal-overlay" id="modal-overlay" inert onclick="if(event.target===this) closeModal()">
+  <div class="modal-card" id="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1"></div>
 </div>
 
-<div class="modal-overlay" id="reset-overlay" onclick="if(event.target===this) closeResetConfirm()">
+<div class="modal-overlay" id="reset-overlay" inert onclick="if(event.target===this) closeResetConfirm()">
   <div class="welcome-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-text">
     <h2 class="confirm-title" id="reset-title">Reset your map?</h2>
     <p class="confirm-text" id="reset-text">This removes <strong id="reset-summary">all your films</strong> from the map and list in this browser. It can’t be undone.</p>
@@ -1081,8 +1102,8 @@
   </div>
 </div>
 
-<div class="modal-overlay" id="welcome-overlay" onclick="if(event.target===this) dismissWelcome()">
-  <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+<div class="modal-overlay" id="welcome-overlay" inert onclick="if(event.target===this) dismissWelcome()">
+  <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title" tabindex="-1">
     <h2 class="welcome-title" id="welcome-title"><span class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>cine<em>map</em></span></span></h2>
     <p class="welcome-lede">Like a scratch-off travel map, but for films.</p>
     <p class="welcome-text">Tap any country and search for a film. Results are instant, show real posters, and tell you whether the film is actually from that country.</p>
@@ -1599,7 +1620,9 @@ function paintMap() {
   for (const code of Object.keys(COUNTRY_NAMES)) {
     const el = svg.querySelector('[id="' + CSS.escape(code) + '"]');
     if (!el) continue;
-    el.classList.toggle('has-movie', !!getMovie(code));
+    const movie = getMovie(code);
+    el.classList.toggle('has-movie', !!movie);
+    el.setAttribute('aria-label', COUNTRY_NAMES[code] + ': ' + (movie ? movie.title : 'no film yet'));
   }
   if (currentView === 'list') renderListView();
 }
@@ -1643,30 +1666,32 @@ function renderListView(filterQuery) {
           ? ' style="background-image: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.9) 100%), url(&quot;' + escapeAttr(cssUrl(movie.posterUrl)) + '&quot;);"'
           : '';
         const backMeta = (movie.year || '') + (movie.director ? (movie.year ? ' · ' : '') + movie.director : '');
-        html += '<div class="list-row picked' + (hasPoster ? ' has-poster' : '') + '" title="' + escapeAttr(tooltip) + '" onclick="openModal(\'' + code + '\')">';
-        html += '<div class="flip-inner">';
-        html += '<div class="flip-face flip-front"' + posterStyle + '>';
-        html += '<span class="list-flag">' + flag + '</span>';
+        html += '<button type="button" class="list-row picked' + (hasPoster ? ' has-poster' : '') + '" data-fk="tile-' + code + '" title="' + escapeAttr(tooltip) + '" onclick="openModal(\'' + code + '\')">';
+        html += '<span class="flip-inner">';
+        html += '<span class="flip-face flip-front"' + posterStyle + '>';
+        html += '<span class="list-flag" aria-hidden="true">' + flag + '</span>';
         html += '<span class="list-country">' + escapeHtml(name) + '</span>';
         html += '<span class="list-film picked">' + escapeHtml(movie.title) + '</span>';
-        html += '</div>';
-        html += '<div class="flip-face flip-back">';
-        html += '<span class="list-flag">' + flag + '</span>';
+        html += '</span>';
+        html += '<span class="flip-face flip-back" aria-hidden="true">';
+        html += '<span class="list-flag" aria-hidden="true">' + flag + '</span>';
         html += '<span class="list-film picked">' + escapeHtml(backMeta || name) + '</span>';
-        html += '</div>';
-        html += '</div>';
-        html += '</div>';
+        html += '</span>';
+        html += '</span>';
+        html += '</button>';
       } else {
-        html += '<div class="list-row" title="' + escapeAttr(tooltip) + '" onclick="openModal(\'' + code + '\')">';
-        html += '<span class="list-flag">' + flag + '</span>';
+        html += '<button type="button" class="list-row" data-fk="tile-' + code + '" title="' + escapeAttr(tooltip) + '" onclick="openModal(\'' + code + '\')">';
+        html += '<span class="list-flag" aria-hidden="true">' + flag + '</span>';
         html += '<span class="list-country">' + escapeHtml(name) + '</span>';
         html += '<span class="list-film empty">No film yet</span>';
-        html += '</div>';
+        html += '</button>';
       }
       i++;
     }
   }
+  const restoreKey = body.contains(document.activeElement) ? document.activeElement.dataset.fk : null;
   body.innerHTML = html;
+  restoreFocusByKey(body, restoreKey);
 }
 
 function escapeHtml(s) {
@@ -1684,14 +1709,29 @@ function cssUrl(u) {
 function openModal(code) {
   startMovieDatabase(); // no-op once started; covers Data Saver users, who skip the idle start
   currentCode = code;
-  const overlay = document.getElementById('modal-overlay');
-  overlay.classList.add('open');
   renderView(code);
+  openDialog('modal-overlay', document.getElementById('modal-card'));
 }
 
 function closeModal() {
-  document.getElementById('modal-overlay').classList.remove('open');
   currentCode = null;
+  closeDialog('modal-overlay');
+}
+
+// Replaces the dialog's content without dropping keyboard focus on the floor: the control with
+// the same data-fk (e.g. the star that was just pressed) gets focus back, else the dialog itself.
+function setModalContent(html) {
+  const card = document.getElementById('modal-card');
+  const hadFocus = card.contains(document.activeElement);
+  const key = hadFocus ? document.activeElement.dataset.fk : null;
+  card.innerHTML = html;
+  if (hadFocus && !restoreFocusByKey(card, key)) card.focus({ preventScroll: true });
+}
+
+function restoreFocusByKey(root, key) {
+  const el = key && root.querySelector('[data-fk="' + CSS.escape(key) + '"]');
+  if (el) el.focus({ preventScroll: true });
+  return !!el;
 }
 
 function modalHeader(code, extraHtml) {
@@ -1699,8 +1739,8 @@ function modalHeader(code, extraHtml) {
   const flag = flagEmoji(code);
   let html = '<div class="modal-head">';
   html += '<div class="modal-head-row">';
-  html += '<div><div class="flag">' + flag + '</div><div class="country-name">' + escapeHtml(name) + '</div></div>';
-  html += '<button class="modal-close" onclick="closeModal()">✕</button>';
+  html += '<div><div class="flag" aria-hidden="true">' + flag + '</div><h2 class="country-name" id="modal-title">' + escapeHtml(name) + '</h2></div>';
+  html += '<button type="button" class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>';
   html += '</div>';
   if (extraHtml) html += extraHtml;
   html += '</div>';
@@ -1721,11 +1761,11 @@ function renderView(code) {
   if (!movies.length) {
     html += '<div class="poster-placeholder">' + ICON_FILM + '</div>';
     html += '<p class="empty-msg">No film added yet for ' + escapeHtml(name) + '.</p>';
-    html += '<div class="btn-row"><button class="btn-primary" onclick="renderFormView(\'' + code + '\')">Add film</button>';
-    html += '<button class="btn-secondary" onclick="renderFormView(\'' + code + '\'); suggestRandomFilmForCode(\'' + code + '\')">' + ICON_DICE + 'Surprise me</button></div>';
+    html += '<div class="btn-row"><button type="button" class="btn-primary" onclick="renderFormView(\'' + code + '\')">Add film</button>';
+    html += '<button type="button" class="btn-secondary" onclick="renderFormView(\'' + code + '\'); suggestRandomFilmForCode(\'' + code + '\')">' + ICON_DICE + 'Surprise me</button></div>';
   } else {
     if (fav.posterUrl) {
-      html += '<img class="poster-display" src="' + escapeAttr(fav.posterUrl) + '" alt="' + escapeAttr(fav.title) + '" onerror="this.outerHTML=\'<div class=&quot;poster-placeholder&quot;>🎬</div>\'">';
+      html += '<img class="poster-display" src="' + escapeAttr(fav.posterUrl) + '" alt="' + escapeAttr('Poster: ' + fav.title) + '" onerror="this.outerHTML=\'<div class=&quot;poster-placeholder&quot;>🎬</div>\'">';
     } else {
       html += '<div class="poster-placeholder">' + ICON_FILM + '</div>';
     }
@@ -1740,22 +1780,25 @@ function renderView(code) {
     html += '<div class="movie-list">';
     for (const m of movies) {
       const isFav = m.id === data.favoriteId;
-      html += '<div class="movie-row" onclick="renderFormView(\'' + code + '\', \'' + m.id + '\')">';
+      const label = m.title + (m.year ? ' (' + m.year + ')' : '');
+      html += '<div class="movie-row">';
+      html += '<button type="button" class="movie-row-edit" data-fk="edit-' + m.id + '" title="Edit" onclick="renderFormView(\'' + code + '\', \'' + m.id + '\')">';
       html += m.posterUrl
-        ? '<img class="movie-row-thumb" src="' + escapeAttr(m.posterUrl) + '" onerror="this.remove()">'
-        : '<div class="movie-row-thumb"></div>';
-      html += '<div class="movie-row-text"><div class="movie-row-title">' + escapeHtml(m.title) + '</div>';
-      html += '<div class="movie-row-meta">' + escapeHtml(m.year || '—') + (m.director ? ' · ' + escapeHtml(m.director) : '') + '</div></div>';
-      html += '<button class="star-btn' + (isFav ? ' active' : '') + '" title="' + (isFav ? 'Favorite' : 'Set as favorite') + '" onclick="event.stopPropagation(); setFavoriteMovie(\'' + code + '\', \'' + m.id + '\')">★</button>';
-      html += '<button class="row-remove" title="Remove" onclick="event.stopPropagation(); removeMovie(\'' + code + '\', \'' + m.id + '\')">✕</button>';
+        ? '<img class="movie-row-thumb" src="' + escapeAttr(m.posterUrl) + '" alt="" onerror="this.remove()">'
+        : '<span class="movie-row-thumb"></span>';
+      html += '<span class="movie-row-text"><span class="movie-row-title">' + escapeHtml(m.title) + '</span>';
+      html += '<span class="movie-row-meta">' + escapeHtml(m.year || '—') + (m.director ? ' · ' + escapeHtml(m.director) : '') + '</span></span>';
+      html += '</button>';
+      html += '<button type="button" class="star-btn' + (isFav ? ' active' : '') + '" data-fk="star-' + m.id + '" title="' + (isFav ? 'Favorite' : 'Set as favorite') + '" aria-label="' + escapeAttr('Favorite: ' + label) + '" aria-pressed="' + isFav + '" onclick="setFavoriteMovie(\'' + code + '\', \'' + m.id + '\')">★</button>';
+      html += '<button type="button" class="row-remove" title="Remove" aria-label="' + escapeAttr('Remove ' + label) + '" onclick="removeMovie(\'' + code + '\', \'' + m.id + '\')">✕</button>';
       html += '</div>';
     }
     html += '</div>';
-    html += '<div class="btn-row"><button class="btn-primary" onclick="renderFormView(\'' + code + '\')">+ Add another film</button></div>';
+    html += '<div class="btn-row"><button type="button" class="btn-primary" onclick="renderFormView(\'' + code + '\')">+ Add another film</button></div>';
   }
   html += '</div>';
 
-  card.innerHTML = html;
+  setModalContent(html);
 }
 
 function renderFormView(code, editId) {
@@ -1770,8 +1813,10 @@ function renderFormView(code, editId) {
 
   const fieldWrapHtml =
     '<div class="field-wrap">' +
-      '<div class="google-field"><span class="google-icon">' + ICON_FILM + '</span><input id="f-title" type="text" value="' + escapeAttr(movie.title) + '" placeholder="Type a film title…" required autocomplete="off" oninput="onTitleInput()" onkeydown="handleTitleKeydown(event)"></div>' +
-      '<div id="suggest-dropdown" class="suggest-dropdown" style="display:none;"></div>' +
+      '<div class="google-field"><span class="google-icon">' + ICON_FILM + '</span><input id="f-title" type="text" value="' + escapeAttr(movie.title) + '" placeholder="Type a film title…" required autocomplete="off" oninput="onTitleInput()" onkeydown="handleTitleKeydown(event)"' +
+        ' aria-label="Film title" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest-dropdown"></div>' +
+      '<div id="suggest-dropdown" class="suggest-dropdown" role="listbox" aria-label="Film suggestions" style="display:none;"></div>' +
+      '<div id="suggest-live" class="sr-only" role="status"></div>' +
     '</div>';
 
   // Manual fields cover films search can't find (obscure, personal, or fan-made) — auto-expanded
@@ -1783,17 +1828,17 @@ function renderFormView(code, editId) {
   html += modalHeader(code, fieldWrapHtml);
   html += '<div class="modal-body">';
   if (getMovies(code).length) {
-    html += '<span class="back-link" onclick="renderView(\'' + code + '\')">‹ Back</span>';
+    html += '<button type="button" class="back-link" onclick="renderView(\'' + code + '\')">‹ Back</button>';
   }
-  html += '<img id="poster-preview" class="poster-preview"' + (movie.posterUrl ? ' src="' + escapeAttr(movie.posterUrl) + '" style="display:block;"' : ' style="display:none;"') + ' onerror="this.style.display=\'none\'">';
-  html += '<div id="captured-line" class="captured-line"></div>';
-  html += '<div id="dup-warning" class="dup-warning"></div>';
-  html += '<div id="surprise-status" class="surprise-status"></div>';
-  html += '<span class="back-link" id="manual-toggle" onclick="toggleManualFields()" style="display:' + (hasManualData ? 'none' : 'inline-block') + ';">+ Can\u2019t find it? Add details manually</span>';
+  html += '<img id="poster-preview" class="poster-preview"' + (movie.posterUrl ? ' src="' + escapeAttr(movie.posterUrl) + '" style="display:block;"' : ' style="display:none;"') + ' alt="" onerror="this.style.display=\'none\'">';
+  html += '<div id="captured-line" class="captured-line" role="status"></div>';
+  html += '<div id="dup-warning" class="dup-warning" role="status"></div>';
+  html += '<div id="surprise-status" class="surprise-status" role="status"></div>';
+  html += '<button type="button" class="back-link" id="manual-toggle" aria-expanded="' + hasManualData + '" aria-controls="manual-fields" onclick="toggleManualFields()" style="display:' + (hasManualData ? 'none' : 'inline-flex') + ';">+ Can\u2019t find it? Add details manually</button>';
   html += '<div id="manual-fields" class="manual-fields" style="display:' + (hasManualData ? 'flex' : 'none') + ';">';
-  html += '<input id="f-year-manual" type="text" value="' + escapeAttr(movie.year || '') + '" placeholder="Year (e.g. 1998)" oninput="onManualFieldInput()">';
-  html += '<input id="f-director-manual" type="text" value="' + escapeAttr(movie.director || '') + '" placeholder="Director (optional)" oninput="onManualFieldInput()">';
-  html += '<input id="f-poster-manual" type="text" value="' + escapeAttr(manualPosterVal) + '" placeholder="Poster image URL (optional)" oninput="onManualFieldInput()">';
+  html += '<input id="f-year-manual" type="text" value="' + escapeAttr(movie.year || '') + '" placeholder="Year (e.g. 1998)" aria-label="Year" inputmode="numeric" oninput="onManualFieldInput()">';
+  html += '<input id="f-director-manual" type="text" value="' + escapeAttr(movie.director || '') + '" placeholder="Director (optional)" aria-label="Director (optional)" oninput="onManualFieldInput()">';
+  html += '<input id="f-poster-manual" type="text" value="' + escapeAttr(manualPosterVal) + '" placeholder="Poster image URL (optional)" aria-label="Poster image URL (optional)" type="url" oninput="onManualFieldInput()">';
   html += '</div>';
   html += '<div class="form-actions"><button type="submit" class="save">' + (editId ? 'Save changes' : 'Add film') + '</button>';
   html += '<button type="button" id="surprise-btn" class="cancel" onclick="suggestRandomFilmForCode(\'' + code + '\')">' + ICON_DICE + 'Surprise me</button></div>';
@@ -1803,7 +1848,7 @@ function renderFormView(code, editId) {
   html += '</div>';
   html += '</form>';
 
-  card.innerHTML = html;
+  setModalContent(html);
   document.getElementById('f-title').focus();
   updateCapturedLine();
   updateDupWarning(code, editId);
@@ -1815,7 +1860,7 @@ function toggleManualFields() {
   if (!fields) return;
   const opening = fields.style.display === 'none';
   fields.style.display = opening ? 'flex' : 'none';
-  if (toggle) toggle.style.display = opening ? 'none' : 'inline-block';
+  if (toggle) { toggle.style.display = opening ? 'none' : 'inline-flex'; toggle.setAttribute('aria-expanded', opening); }
   if (opening) document.getElementById('f-year-manual').focus();
 }
 
@@ -1889,7 +1934,7 @@ async function suggestRandomFilmForCode(code) {
   const btn = document.getElementById('surprise-btn');
   const status = document.getElementById('surprise-status');
   const dropdown = document.getElementById('suggest-dropdown');
-  if (dropdown) dropdown.style.display = 'none';
+  setSuggestOpen(false);
   const countryName = COUNTRY_NAMES[code] || code;
   if (btn) { btn.disabled = true; btn.innerHTML = ICON_DICE + 'Picking…'; }
   if (status) status.textContent = 'Looking for a film from ' + countryName + '…';
@@ -1945,15 +1990,36 @@ let suggestRequestId = 0;
 
 let suggestHighlightIndex = -1;
 
+// Keeps the combobox's ARIA state in step with the dropdown's visibility.
+function setSuggestOpen(open) {
+  const dropdown = document.getElementById('suggest-dropdown');
+  const input = document.getElementById('f-title');
+  if (dropdown) dropdown.style.display = open ? 'block' : 'none';
+  if (input) {
+    input.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!open) input.removeAttribute('aria-activedescendant');
+  }
+}
+
+// Screen readers hear search progress here; the visible dropdown shows the same status text.
+function announceSuggest(text) {
+  const live = document.getElementById('suggest-live');
+  if (live) live.textContent = text;
+}
+
 function renderSuggestList(results, countryName) {
   const dropdown = document.getElementById('suggest-dropdown');
   if (!dropdown) return;
   suggestHighlightIndex = -1;
+  const input = document.getElementById('f-title');
+  if (input) input.removeAttribute('aria-activedescendant');
   if (!results.length) {
     dropdown.innerHTML = '<div class="suggest-status">No matches yet — keep typing, or save this title as is.</div>';
+    announceSuggest('No matches yet. Keep typing, or save this title as is.');
     window.lastSuggestResults = [];
     return;
   }
+  announceSuggest(results.length + ' suggestion' + (results.length === 1 ? '' : 's') + '. Use the up and down arrows to choose.');
   dropdown.innerHTML = results.map((r, i) => {
     let countryBadge = '';
     if (r.countryField) {
@@ -1964,8 +2030,8 @@ function renderSuggestList(results, countryName) {
     } else {
       countryBadge = ' · <span class="suggest-country suggest-country-unknown">Country unverified</span>';
     }
-    return '<div class="suggest-item" onclick="pickSuggestion(' + i + ')">' +
-      (r.posterUrl ? '<img class="suggest-thumb" src="' + escapeAttr(r.posterUrl) + '" onerror="this.remove()">' : '<div class="suggest-thumb"></div>') +
+    return '<div class="suggest-item" role="option" id="suggest-opt-' + i + '" aria-selected="false" onclick="pickSuggestion(' + i + ')">' +
+      (r.posterUrl ? '<img class="suggest-thumb" src="' + escapeAttr(r.posterUrl) + '" alt="" onerror="this.remove()">' : '<div class="suggest-thumb"></div>') +
       '<div class="suggest-text"><div class="suggest-title">' + escapeHtml(r.title) + '</div>' +
       '<div class="suggest-meta">' + escapeHtml(r.year || '—') + (r.director ? ' · ' + escapeHtml(r.director) : '') + countryBadge + '</div></div>' +
     '</div>';
@@ -1977,7 +2043,15 @@ function updateSuggestHighlight() {
   const dropdown = document.getElementById('suggest-dropdown');
   if (!dropdown) return;
   const items = dropdown.querySelectorAll('.suggest-item');
-  items.forEach((el, i) => el.classList.toggle('highlighted', i === suggestHighlightIndex));
+  items.forEach((el, i) => {
+    el.classList.toggle('highlighted', i === suggestHighlightIndex);
+    el.setAttribute('aria-selected', i === suggestHighlightIndex ? 'true' : 'false');
+  });
+  const input = document.getElementById('f-title');
+  if (input) {
+    if (items[suggestHighlightIndex]) input.setAttribute('aria-activedescendant', items[suggestHighlightIndex].id);
+    else input.removeAttribute('aria-activedescendant');
+  }
   if (suggestHighlightIndex >= 0 && items[suggestHighlightIndex]) {
     items[suggestHighlightIndex].scrollIntoView({ block: 'nearest' });
   }
@@ -2006,7 +2080,7 @@ function handleTitleKeydown(e) {
   } else if (e.key === 'Escape') {
     // Esc with the dropdown open only closes the dropdown, not the whole modal.
     if (dropdown && dropdown.style.display !== 'none') e.stopPropagation();
-    if (dropdown) dropdown.style.display = 'none';
+    setSuggestOpen(false);
     suggestHighlightIndex = -1;
   }
 }
@@ -2034,8 +2108,8 @@ function onTitleInput() {
   const query = document.getElementById('f-title').value.trim();
   clearTimeout(suggestDebounceTimer);
   suggestHighlightIndex = -1;
-  if (query.length < 2) { dropdown.style.display = 'none'; dropdown.innerHTML = ''; return; }
-  dropdown.style.display = 'block';
+  if (query.length < 2) { setSuggestOpen(false); dropdown.innerHTML = ''; return; }
+  setSuggestOpen(true);
   const lang = detectQueryLang(query);
   const langLabel = {
     ru: 'Russian Wikipedia', ja: 'Japanese Wikipedia', es: 'Spanish Wikipedia',
@@ -2043,6 +2117,7 @@ function onTitleInput() {
     ta: 'Tamil Wikipedia', te: 'Telugu Wikipedia', kn: 'Kannada Wikipedia', ml: 'Malayalam Wikipedia'
   }[lang === 'es' && movieDbSize ? '' : lang];
   dropdown.innerHTML = '<div class="suggest-status">Searching' + (langLabel ? ' ' + langLabel : '') + '…</div>';
+  announceSuggest('Searching' + (langLabel ? ' ' + langLabel : '') + '…');
   const myRequestId = ++suggestRequestId;
   suggestDebounceTimer = setTimeout(() => runSuggestSearch(query, myRequestId), 450);
 }
@@ -2059,6 +2134,7 @@ async function runSuggestSearch(query, myRequestId) {
     if (myRequestId !== suggestRequestId) return;
     console.error('searchFilmSuggestions failed', e);
     dropdown.innerHTML = '<div class="suggest-status">Live suggestions need a regular browser tab — type freely and Save.</div>';
+    announceSuggest('Live suggestions are unavailable. Type freely and save.');
   }
 }
 
@@ -2066,8 +2142,7 @@ async function pickSuggestion(index) {
   const r = (window.lastSuggestResults || [])[index];
   if (!r) return;
   document.getElementById('f-title').value = r.title;
-  const dropdown = document.getElementById('suggest-dropdown');
-  dropdown.style.display = 'none';
+  setSuggestOpen(false);
   suggestHighlightIndex = -1;
   // Details apply immediately; the poster is swapped for an embedded data URL (so it survives
   // storage) once that download finishes. Save waits for it via pendingPick.
@@ -2090,7 +2165,7 @@ async function pickSuggestion(index) {
 document.addEventListener('click', (e) => {
   const dropdown = document.getElementById('suggest-dropdown');
   if (!dropdown) return;
-  if (!e.target.closest('.field-wrap')) dropdown.style.display = 'none';
+  if (!e.target.closest('.field-wrap')) setSuggestOpen(false);
 });
 
 async function saveMovie(evt, code, editId) {
@@ -2440,6 +2515,104 @@ function setupMapEvents() {
   });
   svg.addEventListener('pointerleave', () => { document.getElementById('hover-name').textContent = ''; });
   setupMapZoomPan();
+  setupMapKeyboard();
+}
+
+/* ---------------- Map keyboard access ---------------- */
+// The map is one Tab stop (roving tabindex): arrow keys move to the nearest country in that
+// direction, Enter or Space opens it, and the caption shows its name. paintMap() keeps each
+// country's aria-label ("France: La Haine") current.
+let mapCountryCenters = null; // code -> { x, y } in map units, computed on first use
+
+function mapCountryEl(code) {
+  return document.getElementById('map-svg').querySelector('[id="' + CSS.escape(code) + '"]');
+}
+
+function getMapCountryCenters() {
+  if (mapCountryCenters) return mapCountryCenters;
+  mapCountryCenters = {};
+  for (const code of Object.keys(COUNTRY_NAMES)) {
+    const el = mapCountryEl(code);
+    if (!el) continue;
+    // Multi-part countries are centred on their mainland, not on the box around every territory.
+    const box = (el.querySelector('.mainland') || el).getBBox();
+    mapCountryCenters[code] = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+  return mapCountryCenters;
+}
+
+function setMapTabStop(code) {
+  for (const el of document.querySelectorAll('#map-svg [tabindex="0"]')) el.setAttribute('tabindex', '-1');
+  const el = mapCountryEl(code);
+  if (el) el.setAttribute('tabindex', '0');
+}
+
+function nearestCountryInDirection(from, dx, dy) {
+  const centers = getMapCountryCenters();
+  const c = centers[from];
+  let best = null, bestScore = Infinity;
+  for (const code in centers) {
+    if (code === from) continue;
+    const vx = centers[code].x - c.x, vy = centers[code].y - c.y;
+    const along = vx * dx + vy * dy;         // progress in the pressed direction
+    if (along <= 0.5) continue;
+    const across = Math.abs(vx * dy - vy * dx); // drift sideways, weighted so "right" stays roughly level
+    const score = along + across * 2.5;
+    if (score < bestScore) { bestScore = score; best = code; }
+  }
+  return best;
+}
+
+function focusMapCountry(code) {
+  const el = mapCountryEl(code);
+  if (!el) return;
+  setMapTabStop(code);
+  el.focus({ preventScroll: true });
+  // Bring it into view if the map is zoomed or panned away from it.
+  const p = getMapCountryCenters()[code];
+  const mx = vb.w * 0.08, my = vb.h * 0.08;
+  if (p.x < vb.x + mx || p.x > vb.x + vb.w - mx || p.y < vb.y + my || p.y > vb.y + vb.h - my) {
+    animateViewBoxTo({ x: p.x - vb.w / 2, y: p.y - vb.h / 2, w: vb.w, h: vb.h }, 220);
+  }
+}
+
+function setupMapKeyboard() {
+  const svg = document.getElementById('map-svg');
+  for (const code of Object.keys(COUNTRY_NAMES)) {
+    const el = mapCountryEl(code);
+    if (!el) continue;
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '-1');
+  }
+  // Start from the country nearest the middle of the view.
+  const centers = getMapCountryCenters();
+  const cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2;
+  let start = null, bestD = Infinity;
+  for (const code in centers) {
+    const d = Math.hypot(centers[code].x - cx, centers[code].y - cy);
+    if (d < bestD) { bestD = d; start = code; }
+  }
+  if (start) setMapTabStop(start);
+
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  svg.addEventListener('keydown', (e) => {
+    const code = e.target.id;
+    if (!COUNTRY_NAMES[code]) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(code); return; }
+    const dir = ARROWS[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    cancelMapAnimation();
+    const next = nearestCountryInDirection(code, dir[0], dir[1]);
+    if (next) focusMapCountry(next);
+  });
+  svg.addEventListener('focusin', (e) => {
+    const code = e.target.id;
+    if (!COUNTRY_NAMES[code]) return;
+    setMapTabStop(code);
+    if (e.target.matches(':focus-visible')) document.getElementById('hover-name').textContent = COUNTRY_NAMES[code];
+  });
+  svg.addEventListener('focusout', () => { document.getElementById('hover-name').textContent = ''; });
 }
 
 let searchTargetCode = null;
@@ -2506,18 +2679,58 @@ function clearSearch() {
   input.focus();
 }
 
+/* ---------------- Dialogs: focus in, inert background, focus back, Esc ---------------- */
+// Overlays fade rather than leave the DOM, so a closed one must be `inert` or its buttons stay
+// reachable by Tab and screen readers. While a dialog is open the page behind it is inert too,
+// which keeps focus inside it. Closing returns focus to whatever opened it.
+const dialogStack = []; // [{ id, returnFocus, returnKey }]
+const DIALOG_CLOSERS = {
+  'modal-overlay': () => closeModal(),
+  'reset-overlay': () => closeResetConfirm(),
+  'welcome-overlay': () => dismissWelcome()
+};
+
+function syncDialogInert() {
+  const top = dialogStack.length ? dialogStack[dialogStack.length - 1].id : null;
+  document.querySelector('.wrap').inert = !!top;
+  for (const o of document.querySelectorAll('.modal-overlay')) o.inert = o.id !== top;
+}
+
+function openDialog(id, focusTarget) {
+  const overlay = document.getElementById(id);
+  if (!dialogStack.some(d => d.id === id)) {
+    const from = document.activeElement;
+    dialogStack.push({ id, returnFocus: from, returnKey: from && from.dataset ? from.dataset.fk : null });
+  }
+  overlay.classList.add('open');
+  syncDialogInert();
+  if (focusTarget && !overlay.contains(document.activeElement)) focusTarget.focus({ preventScroll: true });
+}
+
+function closeDialog(id) {
+  const overlay = document.getElementById(id);
+  overlay.classList.remove('open');
+  const i = dialogStack.findIndex(d => d.id === id);
+  if (i === -1) { overlay.inert = true; return; }
+  const [entry] = dialogStack.splice(i, 1);
+  syncDialogInert();
+  if (i !== dialogStack.length) return; // a dialog underneath is still on top; leave its focus be
+  let el = entry.returnFocus;
+  // The opener may have been re-rendered (a list tile after saving): find its replacement.
+  if ((!el || !el.isConnected) && entry.returnKey) el = document.querySelector('[data-fk="' + CSS.escape(entry.returnKey) + '"]');
+  if (el && el.isConnected && !el.disabled && el !== document.body) el.focus({ preventScroll: true });
+}
+
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  const resetOverlay = document.getElementById('reset-overlay');
-  if (resetOverlay && resetOverlay.classList.contains('open')) { closeResetConfirm(); return; }
-  closeModal();
-  const welcome = document.getElementById('welcome-overlay');
-  if (welcome && welcome.classList.contains('open')) dismissWelcome();
+  if (e.key !== 'Escape' || !dialogStack.length) return;
+  DIALOG_CLOSERS[dialogStack[dialogStack.length - 1].id]();
 });
 
-/* ---------------- Reset: remove every pick (with confirmation) ---------------- */
+function openAbout() {
+  openDialog('welcome-overlay', document.querySelector('#welcome-overlay .welcome-card'));
+}
 
-let resetReturnFocus = null;
+/* ---------------- Reset: remove every pick (with confirmation) ---------------- */
 
 function openResetConfirm() {
   const codes = Object.keys(overrides).filter(c => getMovie(c));
@@ -2525,15 +2738,11 @@ function openResetConfirm() {
   const films = codes.reduce((n, c) => n + getMovies(c).length, 0);
   document.getElementById('reset-summary').textContent =
     films + ' film' + (films === 1 ? '' : 's') + ' across ' + codes.length + ' countr' + (codes.length === 1 ? 'y' : 'ies');
-  resetReturnFocus = document.activeElement;
-  document.getElementById('reset-overlay').classList.add('open');
-  document.getElementById('reset-cancel').focus(); // the safe choice is the default
+  openDialog('reset-overlay', document.getElementById('reset-cancel')); // the safe choice is the default
 }
 
 function closeResetConfirm() {
-  document.getElementById('reset-overlay').classList.remove('open');
-  if (resetReturnFocus && resetReturnFocus.focus && !resetReturnFocus.disabled) resetReturnFocus.focus();
-  resetReturnFocus = null;
+  closeDialog('reset-overlay');
 }
 
 async function resetAllPicks() {
@@ -3049,13 +3258,13 @@ async function loadOverrides() {
 /* ---------------- First-time welcome popup ---------------- */
 
 async function dismissWelcome() {
-  document.getElementById('welcome-overlay').classList.remove('open');
+  closeDialog('welcome-overlay');
   await storageSet('onboarding-seen', '1');
 }
 
 async function checkFirstVisit() {
   const seen = await storageGetValue('onboarding-seen');
-  if (!seen) document.getElementById('welcome-overlay').classList.add('open');
+  if (!seen) openAbout();
 }
 
 (async function init() {
