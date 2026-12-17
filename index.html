@@ -256,6 +256,33 @@
   #map-svg [id]:focus { outline: none; }
   #map-svg [id]:focus-visible { fill: color-mix(in srgb, var(--map-filled) 35%, var(--map-empty)); stroke: var(--accent-text); stroke-width: 2; }
   #map-svg [id].has-movie:focus-visible { fill: var(--accent-press); stroke: #fff; }
+  /* Poster mode: a picked country is filled with its film's poster (an SVG pattern, see
+     paintPosterFills). Feedback comes from the outline, so the poster itself stays visible. */
+  #map-svg.poster-fill [id].has-poster,
+  #map-svg.poster-fill [id].has-poster:hover,
+  #map-svg.poster-fill [id].has-poster.search-target { fill: var(--poster); stroke: rgba(255,255,255,0.85); stroke-width: 0.6; }
+  @media (hover: hover) and (pointer: fine) {
+    #map-svg.poster-fill [id].has-poster:hover { stroke: var(--accent); stroke-width: 2; }
+  }
+  #map-svg.poster-fill [id].has-poster:focus-visible { fill: var(--poster); stroke: var(--accent-text); stroke-width: 2.5; }
+  #map-svg.poster-fill [id].has-poster.search-target { stroke: var(--accent); stroke-width: 2; }
+
+  /* Color / Posters switch, top left of the map, in the same frosted material as the zoom buttons */
+  .map-fill-switch {
+    position: absolute; top: 12px; left: 12px; z-index: 3;
+    display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 8px;
+    background: var(--surface-glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    border: 0.5px solid var(--line-strong); border-radius: 999px; box-shadow: var(--shadow-md);
+    color: var(--text); font: 600 13px/1 var(--font-display); cursor: pointer;
+    transition: background-color 150ms ease, transform 160ms var(--ease-out);
+  }
+  .map-fill-switch:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .map-fill-switch:hover { background: var(--surface); } }
+  .map-fill-switch:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .mfs-track { position: relative; width: 32px; height: 20px; border-radius: 999px; background: var(--line-strong); transition: background-color 200ms var(--ease-out); }
+  .mfs-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 200ms var(--ease-out); }
+  .map-fill-switch[aria-checked="true"] .mfs-track { background: var(--accent); }
+  .map-fill-switch[aria-checked="true"] .mfs-knob { transform: translateX(12px); }
   .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
   /* Floating map controls: frosted material over the map */
@@ -603,6 +630,7 @@
   /* ===================== TOUCH: 44px hit areas, 16px inputs (no iOS focus zoom) ===================== */
   @media (pointer: coarse) {
     .icon-btn, .zoom-controls button, .search-clear, .star-btn, .row-remove, .modal-close { width: var(--tap); height: var(--tap); }
+    .map-fill-switch { height: var(--tap); }
     .view-btn { height: 38px; min-width: var(--tap); justify-content: center; position: relative; }
     .view-btn::after { content: ''; position: absolute; inset: -3px -1px; } /* covers the toggle's padding: 44px hit area */
     .view-toggle { padding: 3px; }
@@ -618,6 +646,7 @@
 
   /* ===================== PREFERENCES ===================== */
   @media (prefers-reduced-motion: reduce) {
+    .mfs-track, .mfs-knob { transition: none; }
     .modal-card, .welcome-card, .modal-overlay.open .modal-card, .modal-overlay.open .welcome-card { transform: none !important; transition: none !important; }
     .progress-fill { transition: none; }
   }
@@ -681,6 +710,10 @@
 
   <main class="stage">
   <div class="map-card" id="map-card">
+    <button type="button" id="poster-fill-toggle" class="map-fill-switch" role="switch" aria-checked="false" onclick="togglePosterFill()" title="Fill picked countries with their posters">
+      <span class="mfs-track" aria-hidden="true"><span class="mfs-knob"></span></span>
+      <span>Posters</span>
+    </button>
     <div class="zoom-controls">
       <div class="zoom-group">
         <button type="button" onclick="zoomButton(1.4)" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1083,6 +1116,8 @@
     <path id="zw" d="M468.52,578.226l7.755,8.757l5.946,1.513l3.984-6.248l-0.312-8.281l-6.465-3.337l-2.431,1.098l-3.62,5.524l-5.014-0.053L468.52,578.226L468.52,578.226z"/>
 </g>
     </svg>
+    <!-- Poster patterns for poster mode. Kept outside #map-svg so they never count as countries. -->
+    <svg id="poster-defs-svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="poster-defs"></defs></svg>
     <div class="map-caption" aria-hidden="true"><span id="hover-name"></span></div>
     <div class="map-legend" aria-hidden="true"><span><i class="on"></i>Has a film</span><span><i></i>No film yet</span></div>
   </div>
@@ -1643,7 +1678,62 @@ function paintMap() {
     el.classList.toggle('has-movie', !!movie);
     el.setAttribute('aria-label', COUNTRY_NAMES[code] + ': ' + (movie ? movie.title : 'no film yet'));
   }
+  paintPosterFills();
   if (currentView === 'list') renderListView();
+}
+
+/* ---------------- Poster mode: posters as the map's fill ---------------- */
+// With the "Posters" switch on, each picked country with a poster is filled with it: an SVG
+// <pattern> per country, laid over the country's own box (its mainland for multi-part countries)
+// and cropped to fill it. Patterns use the map's coordinates, so they zoom and pan with it.
+// Countries without a poster keep the plain colour. The choice is stored as 'map-fill'.
+let posterFill = false;
+
+function posterPattern(code, el) {
+  const id = 'poster-' + code;
+  let pattern = document.getElementById(id);
+  if (!pattern) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const box = (el.querySelector('.mainland') || el).getBBox();
+    pattern = document.createElementNS(NS, 'pattern');
+    pattern.id = id;
+    pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+    const image = document.createElementNS(NS, 'image');
+    image.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    // The tile sits on the country's box; the image inside is placed relative to the tile.
+    for (const [k, v] of [['x', box.x], ['y', box.y], ['width', box.width], ['height', box.height]]) pattern.setAttribute(k, v);
+    for (const [k, v] of [['x', 0], ['y', 0], ['width', box.width], ['height', box.height]]) image.setAttribute(k, v);
+    pattern.appendChild(image);
+    document.getElementById('poster-defs').appendChild(pattern);
+  }
+  return pattern;
+}
+
+function paintPosterFills() {
+  const svg = document.getElementById('map-svg');
+  svg.classList.toggle('poster-fill', posterFill);
+  for (const code of Object.keys(COUNTRY_NAMES)) {
+    const el = mapCountryEl(code);
+    if (!el) continue;
+    const movie = getMovie(code);
+    const poster = posterFill && movie ? movie.posterUrl : '';
+    el.classList.toggle('has-poster', !!poster);
+    if (!poster) { el.style.removeProperty('--poster'); continue; }
+    const image = posterPattern(code, el).firstChild;
+    if (image.getAttribute('href') !== poster) image.setAttribute('href', poster);
+    el.style.setProperty('--poster', 'url(#poster-' + code + ')');
+  }
+}
+
+function setPosterFill(on) {
+  posterFill = on;
+  document.getElementById('poster-fill-toggle').setAttribute('aria-checked', String(on));
+  paintPosterFills();
+}
+
+async function togglePosterFill() {
+  setPosterFill(!posterFill);
+  await storageSet('map-fill', posterFill ? 'posters' : 'color');
 }
 
 /* ---------------- List view: Live Tile grid (alternate to the map) ---------------- */
@@ -3412,6 +3502,8 @@ async function checkFirstVisit() {
   setupSearch();
   await loadTheme();
   await loadOverrides();
+  posterFill = (await storageGetValue('map-fill')) === 'posters';
+  document.getElementById('poster-fill-toggle').setAttribute('aria-checked', String(posterFill));
   paintMap();
   await updateKeyStatus();
   await checkFirstVisit();

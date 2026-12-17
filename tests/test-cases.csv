@@ -578,3 +578,18 @@ TC-59 Data Saver delays the 10 MB download,Task,Low,cinemap-test,performance,"*P
 * Surprise me for Oman never returns a Romanian film.
 
 *Automation hint:* {{page.evaluate(""countryStringsMatch('Niger', 'Nigeria')"")}}"
+TC-61 Posters switch fills picked countries with their posters,Task,Medium,cinemap-test,map,"*Preconditions:* Picks saved: France = Amélie with a poster, Japan = Spirited Away without one.
+
+*Steps:*
+# Look at the ""Posters"" switch at the top left of the map.
+# Turn it on.
+# Reload the page.
+# Turn it off.
+
+*Expected result:*
+* The switch starts off, and picked countries are plain red.
+* On: France is filled with its poster (cropped to the country, moving with zoom and pan); Japan, with no poster, stays red.
+* After a reload the switch is still on.
+* Off: France is plain red again, and the choice is saved.
+
+*Automation hint:* {{app.posterSwitch}}; the fill is {{url(#poster-fr)}}"

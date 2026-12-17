@@ -1,6 +1,6 @@
 import { CDPSession } from '@playwright/test';
 import { test, expect, tc } from './support/fixtures';
-import { PICKS } from './helpers';
+import { PICKS, POSTER_URL } from './helpers';
 
 test.describe('World map', () => {
   test('TC-01 Map loads with progress counter and filled countries', tc('TC-01'), async ({ app, page }) => {
@@ -219,6 +219,49 @@ test.describe('World map', () => {
     await test.step('Move off the map: the caption clears', async () => {
       await page.mouse.move(5, 5, { steps: 4 });
       await expect(app.hoverCaption).toHaveText('');
+    });
+  });
+
+  test('TC-61 Posters switch fills picked countries with their posters', tc('TC-61'), async ({ app, page }) => {
+    const fill = (code: string) => app.countryElement(code).evaluate((el) => getComputedStyle(el).fill);
+    // France's film has a poster; Japan's has none.
+    await app.open({ ...PICKS, fr: { ...PICKS.fr, movies: [{ ...PICKS.fr.movies[0], posterUrl: POSTER_URL }] } });
+    // The red a picked country settles on. (Fills fade for 120 ms, so read it off a fresh element
+    // that has nothing to fade from, and poll the real countries.)
+    const red = await page.evaluate(() => {
+      const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      probe.id = 'probe';
+      probe.setAttribute('class', 'has-movie');
+      document.getElementById('map-svg')!.appendChild(probe);
+      const value = getComputedStyle(probe).fill;
+      probe.remove();
+      return value;
+    });
+
+    await test.step('The "Posters" switch is off: picked countries are plain red', async () => {
+      await expect(app.posterSwitch).toHaveAttribute('aria-checked', 'false');
+      await expect.poll(() => fill('fr')).toBe(red);
+    });
+
+    await test.step('Turn it on: France shows its poster, Japan stays red', async () => {
+      await app.posterSwitch.click();
+      await expect(app.posterSwitch).toHaveAttribute('aria-checked', 'true');
+      expect(await fill('fr')).toContain('#poster-fr');
+      await expect(page.locator('#poster-fr image')).toHaveAttribute('href', POSTER_URL);
+      await expect.poll(() => fill('jp')).toBe(red);
+    });
+
+    await test.step('Reload: the switch stays on', async () => {
+      await app.reload();
+      await expect(app.posterSwitch).toHaveAttribute('aria-checked', 'true');
+      expect(await fill('fr')).toContain('#poster-fr');
+    });
+
+    await test.step('Turn it off: France is plain red again', async () => {
+      await app.posterSwitch.click();
+      await expect(app.posterSwitch).toHaveAttribute('aria-checked', 'false');
+      await expect.poll(() => fill('fr')).toBe(red);
+      expect(await page.evaluate(() => localStorage.getItem('map-fill'))).toBe('color');
     });
   });
 });

@@ -7,6 +7,7 @@ import { mockNetwork, openApp, Picks, seedStorage, waitForMovieDb } from '../hel
  */
 export class CinemapApp {
   readonly map: Locator;
+  readonly posterSwitch: Locator;
   readonly search: Locator;
   readonly searchClear: Locator;
   readonly progressCount: Locator;
@@ -30,6 +31,7 @@ export class CinemapApp {
 
   constructor(readonly page: Page) {
     this.map = page.locator('#map-svg');
+    this.posterSwitch = page.getByRole('switch', { name: 'Posters' });
     this.search = page.getByRole('combobox', { name: 'Find a country' });
     this.searchClear = page.getByRole('button', { name: 'Clear search' });
     this.progressCount = page.locator('#progress-count');

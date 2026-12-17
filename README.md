@@ -45,7 +45,7 @@ End-to-end tests are written with [Playwright](https://playwright.dev/) and Type
 ```bash
 npm install
 npx playwright install chromium firefox webkit
-npm test                 # all 60 test cases in Chromium, Firefox and WebKit, headless, one at a time
+npm test                 # all 61 test cases in Chromium, Firefox and WebKit, headless, one at a time
 npm run test:watch       # the same in a visible browser, slowed down so you can follow it
 npm run test:ui          # Playwright UI: pick tests, step through them, time-travel the DOM
 npm run test:report      # open the HTML report of the last run
