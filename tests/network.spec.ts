@@ -59,7 +59,7 @@ test('Surprise me fills in a verified film', async ({ page }) => {
 
   await expect(page.locator('#f-title')).not.toHaveValue('', { timeout: 15_000 });
   await expect(page.locator('#captured-line')).toContainText(WIKI_DIRECTOR);
-  await expect(page.locator('#surprise-btn')).toHaveText(/Surprise Again/);
+  await expect(page.locator('#surprise-btn')).toHaveText(/Surprise again/i);
 });
 
 test('search still works when Wikipedia is down', async ({ page }) => {

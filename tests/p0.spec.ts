@@ -80,10 +80,10 @@ test('welcome button is styled as a real button', async ({ page }) => {
   const btn = page.getByRole('button', { name: /Got it/ });
   await expect(btn).toBeVisible();
   // Same treatment as the other primary buttons (it used to render 17px tall, unpadded)
-  await expect(btn).toHaveCSS('padding-top', '12px');
-  await expect(btn).toHaveCSS('border-radius', '8px');
+  await expect(btn).not.toHaveCSS('border-radius', '0px');
+  await expect(btn).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const box = await btn.boundingBox();
-  expect(box!.height).toBeGreaterThanOrEqual(36);
+  expect(box!.height).toBeGreaterThanOrEqual(40);
 });
 
 test('large posters are downscaled before being embedded', async ({ page }) => {

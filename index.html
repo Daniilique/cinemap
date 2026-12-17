@@ -28,479 +28,619 @@
 <meta name="twitter:title" content="CINEMAP — a film for every country">
 <meta name="twitter:description" content="Build your personal movie map: pick one film to represent every country in the world, star your favorites, and fill in the whole map.">
 <style>
-  /* ===================== THEME VARIABLES (light theme = default) ===================== */
+  /* =====================================================================
+     DESIGN SYSTEM — "Metro layout, Apple finish"
+     Metro: flat colour tiles, a strict grid, type-led light headings, big numerals.
+     Apple: system font with size-specific tracking, soft materials, small radii,
+     calm critically-damped motion, press feedback.
+     All colours are tokens; html.theme-dark swaps the set.
+     ===================================================================== */
   :root {
     --bg: #f5f5f7;
-    --bg-vign: none;
     --surface: #ffffff;
-    --surface-2: #f0f0f2;
-    --gold: #a8434a;
-    --gold-dim: #8a3a40;
-    --gold-rgb: 168,67,74;
-    --velvet: #767676;
-    --cream: #1b1b1b;
-    --muted: #6b6b6b;
-    --line: #e2e2e5;
-    --map-empty: #e6e6e6;
-    --map-empty-line: #c4c4c4;
-    --map-filled: #a8434a;
-    --map-filled-line: #1b1b1b;
-    --map-hover: #2d7dd2;
-    --flag-outline: rgba(0,0,0,0.4);
-    --font-display: 'Segoe UI', 'Segoe UI Semibold', Tahoma, Geneva, Verdana, sans-serif;
-    --font-mono: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 18px;
-    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
-    --shadow-md: 0 4px 16px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.06);
-    --shadow-lg: 0 16px 48px rgba(0,0,0,0.22), 0 4px 16px rgba(0,0,0,0.12);
-  }
-  /* Noir (dark) theme override — swaps the same variable set when html.theme-dark is set. */
-  html.theme-dark {
-    --bg: #17171a;
-    --bg-vign: none;
-    --surface: #242428;
-    --surface-2: #2c2c31;
-    --gold: #c0454d;
-    --gold-dim: #9a3a41;
-    --gold-rgb: 192,69,77;
-    --velvet: #8a8a8a;
-    --cream: #f2f2f2;
-    --muted: #9a9aa0;
-    --line: #38383e;
-    --map-empty: #525252;
-    --map-empty-line: #757575;
-    --map-filled: #c0454d;
+    --surface-2: #f0f0f3;
+    --surface-glass: rgba(255,255,255,0.72);
+    --text: #1d1d1f;
+    --text-2: #6a6a6f;
+    --line: rgba(0,0,0,0.09);
+    --line-strong: rgba(0,0,0,0.16);
+    --accent: #c8102e;          /* fills with white text: 5.9:1 */
+    --accent-press: #a50d26;
+    --accent-text: #b00e28;     /* accent used as text on bg/surface: >= 6.5:1 */
+    --accent-soft: rgba(200,16,46,0.10);
+    --on-accent: #ffffff;
+    --star-off: #76767b;
+    --scrim: rgba(0,0,0,0.32);
+    --map-empty: #dcdce1;
+    --map-empty-line: #9d9da4;
+    --map-filled: #c8102e;
     --map-filled-line: #ffffff;
-    --map-hover: #2d7dd2;
-    --flag-outline: rgba(255,255,255,0.2);
-    --shadow-sm: 0 1px 3px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.25);
-    --shadow-md: 0 4px 16px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.25);
-    --shadow-lg: 0 16px 48px rgba(0,0,0,0.55), 0 4px 16px rgba(0,0,0,0.3);
+    --tile-empty: #ffffff;
+    --tile-picked: #c8102e;
+    --flag-outline: rgba(0,0,0,0.4);
+
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* legacy names still referenced by older rules/inline styles */
+    --font-mono: var(--font);
+    --gold: var(--accent);
+    --muted: var(--text-2);
+    --cream: var(--text);
+    --velvet: var(--text-2);
+
+    --r-xs: 6px;
+    --r-sm: 8px;
+    --r-md: 10px;
+    --r-lg: 14px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 6px 20px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-lg: 0 24px 64px rgba(0,0,0,0.18), 0 4px 16px rgba(0,0,0,0.08);
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+    --tap: 44px;
+    color-scheme: light;
   }
-  /* ===================== RESET ===================== */
+  html.theme-dark {
+    --bg: #0a0a0b;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --surface-glass: rgba(28,28,30,0.72);
+    --text: #f5f5f7;
+    --text-2: #a1a1a6;
+    --line: rgba(255,255,255,0.10);
+    --line-strong: rgba(255,255,255,0.18);
+    --accent: #d0213a;
+    --accent-press: #b81d33;
+    --accent-text: #ff6b7a;
+    --accent-soft: rgba(255,107,122,0.14);
+    --star-off: #8e8e93;
+    --scrim: rgba(0,0,0,0.55);
+    --map-empty: #2f2f32;
+    --map-empty-line: #6c6c70;
+    --map-filled: #f0445a;
+    --map-filled-line: #0a0a0b;
+    --tile-empty: #1c1c1e;
+    --tile-picked: #d0213a;
+    --flag-outline: rgba(255,255,255,0.2);
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
+    --shadow-md: 0 6px 20px rgba(0,0,0,0.45), 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 24px 64px rgba(0,0,0,0.6), 0 4px 16px rgba(0,0,0,0.35);
+    color-scheme: dark;
+  }
+
+  /* ===================== BASE ===================== */
   * { box-sizing: border-box; }
   html, body { margin:0; padding:0; height:100%; overflow:hidden; }
   body {
-    background: var(--bg-vign), var(--bg);
-    color: var(--cream);
-    font-family: var(--font-mono);
-    height: 100vh;
-    height: 100dvh; /* dvh accounts for mobile browser chrome (address bar); vh above is the fallback for older browsers */
+    background: var(--bg); color: var(--text);
+    font: 400 14px/1.45 var(--font);
+    letter-spacing: -0.006em;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    height: 100vh; height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
   }
-  ::selection { background: var(--gold); color: var(--surface); }
+  ::selection { background: var(--accent); color: var(--on-accent); }
+  button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  a { color: var(--accent-text); text-underline-offset: 2px; }
+
+  /* Pressable elements: instant feedback on press (Apple), exact transition properties */
+  .icon-btn, .seg-btn, .btn-primary, .btn-secondary, .io-btn, .zoom-controls button,
+  .modal-close, .star-btn, .row-remove, .row-remove-full, .form-actions button, .list-row, .back-link, .key-btn {
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 160ms var(--ease-out);
+  }
+  .icon-btn:active, .seg-btn:active, .btn-primary:active, .btn-secondary:active, .io-btn:active,
+  .zoom-controls button:active, .modal-close:active, .row-remove-full:active, .form-actions button:active {
+    transform: scale(0.97);
+  }
+  .star-btn:active, .row-remove:active { transform: scale(0.9); }
 
   /* ===================== PAGE LAYOUT (fixed to viewport height, no page scroll) ===================== */
   .wrap {
-    max-width: 1180px; margin: 0 auto; height: 100vh; height: 100dvh;
-    padding: 18px 24px 12px; display:flex; flex-direction:column;
+    max-width: 1240px; margin: 0 auto; height: 100vh; height: 100dvh;
+    padding: 0 28px 14px; display:flex; flex-direction:column;
   }
 
-  /* ===================== HEADER: title, subtitle, search, view toggle ===================== */
-  header.top { flex-shrink: 0; margin-bottom: 10px; position: relative; }
-  h1 {
-    font-family: 'Arial Black', 'Haettenschweiler', 'Franklin Gothic Heavy', Impact, sans-serif;
-    font-weight: 900; text-transform: uppercase; font-size: clamp(28px, 4.5vw, 48px);
-    margin: 0; letter-spacing: -0.03em; color: var(--cream);
-    display: inline-block; transform: skewX(-9deg);
-    text-shadow: 3px 3px 0 var(--gold), 3px 3px 12px rgba(var(--gold-rgb),0.7);
+  /* ===================== HEADER ===================== */
+  header.top { flex-shrink: 0; position: relative; }
+  .bar {
+    display:flex; align-items:center; justify-content:space-between; gap: 12px;
+    height: 60px;
   }
-  h1 em { font-style: normal; color: var(--gold); text-shadow: 3px 3px 0 #000000, 3px 3px 12px rgba(var(--gold-rgb),0.7); }
-  .sub { color: var(--muted); font-size: 12px; max-width: 560px; line-height:1.5; margin-top:4px; }
+  .brand {
+    margin: 0; display:flex; align-items:center; gap: 10px;
+    font: 300 26px/1 var(--font-display); letter-spacing: -0.035em; color: var(--text);
+  }
+  .brand em { font-style: normal; font-weight: 600; color: var(--accent-text); }
+  .brand-mark {
+    width: 22px; height: 22px; flex-shrink:0; display:grid; grid-template-columns: 1fr 1fr; gap: 2px;
+  }
+  .brand-mark i { display:block; background: var(--accent); border-radius: 2px; }
+  .brand-mark i:nth-child(2) { opacity: .55; }
+  .brand-mark i:nth-child(3) { opacity: .3; }
+  .bar-actions { display:flex; align-items:center; gap: 6px; }
 
-  /* --- Search bar + clear (x) button --- */
-  .search-wrap { position: relative; margin-top: 10px; }
+  .icon-btn {
+    width: 36px; height: 36px; display:inline-flex; align-items:center; justify-content:center;
+    background: transparent; border: none; color: var(--text); cursor: pointer; padding: 0;
+    border-radius: var(--r-sm); font-size: 16px; font-weight: 600;
+  }
+  .icon-btn svg { width: 18px; height: 18px; }
+  @media (hover: hover) and (pointer: fine) {
+    .icon-btn:hover { background: var(--surface-2); }
+  }
+  /* Theme toggle shows the icon for the theme it switches to */
+  .theme-switch .icon-moon { display:block; }
+  .theme-switch .icon-sun { display:none; }
+  html.theme-dark .theme-switch .icon-moon { display:none; }
+  html.theme-dark .theme-switch .icon-sun { display:block; }
+
+  /* --- Metro "pivot" hero: light display line + big progress numeral --- */
+  .hero { display:flex; align-items:flex-end; justify-content:space-between; gap: 24px; padding: 10px 0 18px; }
+  .hero-title {
+    margin: 0; font: 200 clamp(30px, 3.6vw, 44px)/1.05 var(--font-display); letter-spacing: -0.035em; color: var(--text);
+  }
+  .sub { color: var(--text-2); font-size: 14px; max-width: 620px; line-height: 1.5; margin: 8px 0 0; letter-spacing: -0.01em; }
+  .progress { flex-shrink:0; min-width: 180px; text-align: right; }
+  .progress-num { font: 200 44px/1 var(--font-display); letter-spacing: -0.04em; color: var(--text); font-variant-numeric: tabular-nums; }
+  .progress-num b { font-weight: 600; color: var(--accent-text); }
+  .progress-label { display:block; margin-top: 4px; font-size: 12px; color: var(--text-2); letter-spacing: 0; }
+  .progress-track { height: 3px; margin-top: 8px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0; background: var(--accent); border-radius: 2px; transition: width 400ms var(--ease-out); }
+
+  /* --- Controls row: search + segmented Map/List --- */
+  .controls { display:flex; align-items:center; gap: 10px; }
+  .search-wrap { position: relative; flex: 1; min-width: 0; }
+  .search-icon { position:absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-2); pointer-events:none; }
   #search {
-    width: 100%; margin-top: 0;
-    background: var(--surface); border: 1px solid var(--line); color: var(--cream);
-    padding: 10px 34px 10px 14px; font-family: var(--font-mono); font-size: 13px;
-    outline: none; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
-    transition: border-color .15s ease, box-shadow .15s ease;
+    width: 100%; height: 40px; margin: 0;
+    background: var(--surface); border: 1px solid var(--line); color: var(--text);
+    padding: 0 38px 0 36px; font-size: 14px; outline: none; border-radius: var(--r-md);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
   }
-  #search:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(var(--gold-rgb),0.15); }
-  #search::placeholder { color: var(--muted); }
+  #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  #search::placeholder { color: var(--text-2); }
+  #search.match { border-color: var(--accent); }
+  #search.no-match { border-color: var(--line-strong); box-shadow: 0 0 0 3px rgba(128,128,128,0.15); }
   .search-clear {
-    position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
-    background: transparent; border: none; color: var(--muted);
-    width: 26px; height: 26px; font-size: 18px; line-height: 1; cursor: pointer;
+    position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+    background: transparent; border: none; color: var(--text-2);
+    width: 32px; height: 32px; font-size: 18px; line-height: 1; cursor: pointer; padding: 0;
     display: flex; align-items: center; justify-content: center; border-radius: 50%;
   }
-  .search-clear:hover { color: var(--cream); background: var(--surface-2); }
-  .key-row { font-size: 10.5px; color: var(--muted); margin: 6px 2px 0; }
-  .key-row a { color: var(--gold); }
-  .key-btn { background: transparent; border: none; color: var(--gold); font-family: var(--font-mono); font-size: 10.5px; text-decoration: underline; cursor: pointer; padding: 0; }
-  .key-btn:hover { color: var(--cream); }
+  @media (hover: hover) and (pointer: fine) { .search-clear:hover { color: var(--text); background: var(--surface-2); } }
 
-  /* ===================== WORLD MAP (SVG, zoom/pan) ===================== */
+  /* Segmented control (Apple) */
+  .view-toggle {
+    display:inline-flex; flex-shrink:0; padding: 3px; gap: 2px;
+    background: var(--surface-2); border-radius: var(--r-md);
+  }
+  .view-btn {
+    height: 34px; padding: 0 14px; border: none; background: transparent; color: var(--text-2); cursor: pointer;
+    display:inline-flex; align-items:center; gap: 6px; font-size: 13px; font-weight: 600; border-radius: var(--r-sm);
+  }
+  .view-btn svg { width: 15px; height: 15px; }
+  .view-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm), 0 0 0 0.5px var(--line); }
+  @media (hover: hover) and (pointer: fine) { .view-btn:not(.active):hover { color: var(--text); } }
+
+  .key-row { font-size: 12px; color: var(--text-2); margin: 0; line-height: 1.5; }
+  .key-btn { background: transparent; border: none; color: var(--accent-text); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; padding: 0; }
+
+  /* ===================== WORLD MAP (SVG, zoom/pan via viewBox) ===================== */
   .map-card {
     background: var(--surface); border: 1px solid var(--line);
-    padding: 10px; position:relative; margin-top: 12px;
+    position:relative; margin-top: 14px;
     flex: 1; min-height: 0; display: flex; flex-direction: column;
-    border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;
+    border-radius: var(--r-lg); overflow: hidden;
   }
   #map-svg { width:100%; flex: 1; min-height: 0; display:block; cursor: grab; touch-action: none; }
   #map-svg.panning { cursor: grabbing; }
+  #map-svg [id] { cursor:pointer; stroke: var(--map-empty-line); stroke-width: 0.4; fill: var(--map-empty); transition: fill 120ms ease; vector-effect: non-scaling-stroke; }
+  #map-svg [id].has-movie { fill: var(--map-filled); stroke: var(--map-filled-line); stroke-width: 0.6; }
+  #map-svg [id].search-target { fill: color-mix(in srgb, var(--map-filled) 45%, var(--map-empty)); }
+  #map-svg [id].has-movie.search-target { fill: var(--accent-press); }
+  @media (hover: hover) and (pointer: fine) {
+    #map-svg [id]:hover { fill: color-mix(in srgb, var(--map-filled) 35%, var(--map-empty)); }
+    #map-svg [id].has-movie:hover { fill: var(--accent-press); }
+  }
+  /* groups carry an id too; keep their own paint off so children decide */
+  #map-svg g[id] { stroke: none; }
+
+  /* Floating map controls: frosted material over the map */
   .zoom-controls {
-    position: absolute; top: 18px; right: 18px; z-index: 3;
-    display: flex; flex-direction: column; gap: 4px;
+    position: absolute; top: 12px; right: 12px; z-index: 3;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .zoom-group {
+    display:flex; flex-direction:column; overflow:hidden;
+    background: var(--surface-glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    border: 0.5px solid var(--line-strong); border-radius: var(--r-md); box-shadow: var(--shadow-md);
   }
   .zoom-controls button {
-    width: 32px; height: 32px; background: var(--surface); border: 1px solid var(--line); color: var(--cream);
-    font-family: var(--font-mono); font-size: 16px; font-weight: 600; cursor: pointer; line-height:1;
-    border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); transition: all .15s ease;
+    width: 36px; height: 36px; background: transparent; border: none; color: var(--text); cursor: pointer; padding: 0;
+    display:flex; align-items:center; justify-content:center;
   }
-  .zoom-controls button:hover { background: var(--gold); color: #fff; border-color: var(--gold); }
-  #map-svg [id] { cursor:pointer; stroke: var(--map-empty-line); stroke-width: 0.6; fill: var(--map-empty); transition: fill .1s ease; }
-  #map-svg [id].has-movie { fill: var(--map-filled); stroke: var(--map-filled-line); stroke-width: 1; }
-  #map-svg [id]:hover { fill: var(--map-hover); stroke: var(--cream); }
+  .zoom-controls button svg { width: 16px; height: 16px; }
+  .zoom-group button + button { border-top: 0.5px solid var(--line-strong); }
+  @media (hover: hover) and (pointer: fine) { .zoom-controls button:hover { background: var(--surface-2); } }
 
-  .map-caption { flex-shrink:0; display:flex; justify-content:space-between; font-size:10.5px; color: var(--muted); padding: 6px 4px 0; letter-spacing:.04em; }
+  .map-caption {
+    position: absolute; left: 14px; bottom: 12px; z-index: 2; pointer-events: none;
+    font-size: 12px; font-weight: 600; color: var(--text); letter-spacing: 0;
+  }
+  .map-caption span:not(:empty) { padding: 5px 10px; border-radius: 999px; background: var(--surface-glass);
+    -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--shadow-sm); }
+  .map-legend { position:absolute; right: 14px; bottom: 12px; z-index: 2; display:flex; gap: 12px; font-size: 11px; color: var(--text-2); pointer-events:none; }
+  .map-legend span { display:inline-flex; align-items:center; gap: 6px; }
+  .map-legend i { width: 10px; height: 10px; border-radius: 2px; background: var(--map-empty); box-shadow: inset 0 0 0 1px var(--map-empty-line); }
+  .map-legend i.on { background: var(--map-filled); box-shadow: none; }
 
-  /* --- Map/List view toggle + export/import + theme switch --- */
-  .view-toggle { display:flex; align-items:center; gap:6px; margin-top: 12px; }
-  .view-btn {
-    background: var(--surface); border: 1px solid var(--line); color: var(--muted);
-    font-family: var(--font-mono); font-size: 11px; letter-spacing:.06em; text-transform:uppercase; font-weight: 600;
-    padding: 8px 16px; cursor:pointer; transition: all .15s ease;
-    border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .view-btn:hover { color: var(--cream); border-color: var(--gold); }
-  .view-btn.active { background: var(--gold); color: #fff; border-color: var(--gold); }
-  .icon-btn {
-    background: var(--gold); border: none; color: #fff;
-    width: 36px; height: 36px; display:flex; align-items:center; justify-content:center;
-    cursor:pointer; transition: all .15s ease; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
-  }
-  .icon-btn:hover { background: var(--gold-dim); box-shadow: var(--shadow-md); transform: translateY(-1px); }
-  .theme-switch {
-    position: absolute; top: 0; right: 0; width: 92px; height: 32px;
-    background: var(--surface-2); border: 1px solid var(--line); cursor: pointer; padding: 0;
-    border-radius: 999px; box-shadow: var(--shadow-sm);
-  }
-  .theme-switch-knob {
-    position: absolute; top: 3px; left: 3px; width: 42px; height: 26px;
-    background: var(--gold); transition: transform .2s ease; border-radius: 999px; box-shadow: var(--shadow-sm);
-  }
-  html.theme-dark .theme-switch-knob { transform: translateX(44px); }
-  .switch-icon {
-    position: absolute; top: 0; width: 46px; height: 32px; z-index: 1; pointer-events: none;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
-    color: var(--cream);
-  }
-  .switch-icon-light { left: 0; }
-  .switch-icon-dark { right: 0; }
-
-  /* ===================== LIST VIEW: Live Tile grid ===================== */
+  /* ===================== LIST VIEW: Metro tile grid ===================== */
+  /* Picked countries are large poster tiles (2 columns x 3 rows); empty ones are small square tiles.
+     grid-auto-flow: dense lets small tiles fill the gaps, like a Metro start screen. */
   .list-card {
-    background: var(--bg); border: none;
-    padding: 0; margin-top: 12px; flex: 1; min-height: 0; overflow-y: auto;
+    margin-top: 14px; flex: 1; min-height: 0; overflow-y: auto;
+    border-radius: var(--r-lg); overscroll-behavior: contain;
   }
   .list-body {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-    gap: 8px;
+    --cell: 112px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr));
+    grid-template-rows: auto; /* row 1 = the count line, sized to its text; later rows are tile cells */
+    grid-auto-rows: var(--cell); grid-auto-flow: row dense; gap: 6px;
+  }
+  .list-count {
+    grid-column: 1 / -1; align-self: end; font-size: 13px; color: var(--text-2); padding: 0 2px 4px; letter-spacing: 0;
   }
   .list-row {
-    display:flex; flex-direction: column; justify-content: flex-end;
-    aspect-ratio: 2 / 3; cursor:pointer;
-    background: var(--surface);
-    transition: filter .15s ease, transform .15s ease, box-shadow .15s ease;
-    overflow: hidden; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+    position: relative; display:flex; flex-direction: column; justify-content: flex-end;
+    cursor:pointer; overflow: hidden; border-radius: var(--r-sm);
+    background: var(--tile-empty); box-shadow: inset 0 0 0 1px var(--line);
+    padding: 10px;
   }
-  .list-row:not(.picked) { padding: 10px; background-size: cover; background-position: center; }
-  .list-row.picked { padding: 0; perspective: 700px; }
-  .list-row:hover { filter: brightness(1.1); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .list-row.picked {
+    grid-column: span 2; grid-row: span 3; padding: 0; perspective: 900px;
+    background: var(--tile-picked); box-shadow: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .list-row:not(.picked):hover { box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--surface-2); }
+  }
+  .list-row:active { transform: scale(0.98); }
   .list-flag { font-size: 20px; line-height:1; margin-bottom: auto; }
-  .list-country { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .list-film { font-size: 10.5px; margin-top: 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .list-film.picked { color: var(--cream); }
-  .list-film.empty { color: var(--muted); }
-  .list-count { grid-column: 1 / -1; font-size: 10.5px; color: var(--muted); padding: 4px 6px 10px; letter-spacing:.04em; }
+  .list-country { font-size: 13px; font-weight: 600; color: var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing: -0.01em; }
+  .list-film { font-size: 12px; margin-top: 1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .list-film.empty { color: var(--text-2); }
+  .list-row.picked .list-country, .list-row.picked .list-film { color: #fff; }
+  .list-row.picked .list-country { font-size: 15px; }
+  .list-row.picked .list-film { font-size: 13px; opacity: .9; }
 
-  /* Live Tile flip: picked tiles periodically flip between the poster face and an info face,
-     like Windows 8 Live Tiles cycling their content. */
+  /* Live-tile "peek": the info face turns over on hover/focus only (no idle motion) */
   .flip-inner {
-    position: relative; width:100%; height:100%;
-    transform-style: preserve-3d;
-    animation-name: tileFlip; animation-duration: 9s; animation-timing-function: ease-in-out;
-    animation-iteration-count: infinite;
+    position: relative; width:100%; height:100%; transform-style: preserve-3d;
+    transition: transform 500ms var(--ease-in-out);
   }
+  @media (hover: hover) and (pointer: fine) {
+    .list-row.picked:hover .flip-inner { transform: rotateX(180deg); }
+  }
+  .list-row.picked:focus-visible .flip-inner { transform: rotateX(180deg); }
   .flip-face {
-    position: absolute; inset: 0; backface-visibility: hidden;
-    display:flex; flex-direction:column; justify-content:flex-end; padding: 10px;
-    background-size: cover; background-position: center; background-color: var(--gold);
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    display:flex; flex-direction:column; justify-content:flex-end; padding: 12px;
+    background-size: cover; background-position: center; background-color: var(--tile-picked);
   }
-  .flip-back { transform: rotateY(180deg); background-color: var(--gold-dim); justify-content: center; align-items: center; text-align: center; }
-  .flip-back .list-flag { font-size: 28px; margin-bottom: 8px; }
-  .flip-back .list-film { font-size: 11px; }
-  @keyframes tileFlip {
-    0%, 42% { transform: rotateY(0deg); }
-    50%, 92% { transform: rotateY(180deg); }
-    100% { transform: rotateY(360deg); }
-  }
+  .flip-back { transform: rotateX(180deg); background-color: var(--tile-picked); justify-content: flex-end; }
+  .flip-back .list-flag { font-size: 28px; }
+  .flip-back .list-film { white-space: normal; font-size: 14px; line-height: 1.35; opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
-    .flip-inner { animation: none; }
+    .flip-inner { transition: none; }
   }
 
   /* ===================== FOOTER ===================== */
-  footer { flex-shrink:0; margin-top: 8px; font-size: 10px; color: var(--muted); text-align:center; line-height:1.4; }
-
-  /* --- Export/Import JSON buttons (sit above the footer) --- */
-  .data-io { display:flex; gap:6px; margin-top: 8px; flex-shrink:0; }
+  .app-footer { flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap: 12px; margin-top: 10px; }
+  .footer-note { font-size: 12px; color: var(--text-2); }
+  .data-io { display:flex; gap: 6px; }
   .io-btn {
-    background: var(--surface); border: 1px solid var(--line); color: var(--muted);
-    font-family: var(--font-mono); font-size: 10px; letter-spacing:.05em; text-transform:uppercase; font-weight: 600;
-    padding: 6px 14px; cursor:pointer; transition: all .15s ease;
-    border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
+    height: 32px; padding: 0 12px; background: transparent; border: 1px solid var(--line-strong); color: var(--text);
+    font-size: 12px; font-weight: 600; cursor:pointer; border-radius: var(--r-sm);
+    display:inline-flex; align-items:center; gap: 6px;
   }
-  .io-btn:hover { color: var(--cream); border-color: var(--gold); }
+  .io-btn svg { width: 14px; height: 14px; }
+  @media (hover: hover) and (pointer: fine) { .io-btn:hover { background: var(--surface-2); } }
 
-  /* ---------- Modal ---------- */
-  /* ===================== COUNTRY MODAL (popup) ===================== */
+  /* ===================== MODAL (centered on desktop, bottom sheet on phones) ===================== */
   .modal-overlay {
-    position: fixed; inset: 0; background: rgba(20,20,24,0.55); backdrop-filter: blur(3px);
+    position: fixed; inset: 0; background: var(--scrim);
     display:flex; align-items:center; justify-content:center; z-index: 100;
-    opacity: 0; pointer-events:none; transition: opacity .15s ease; padding: 12px;
+    opacity: 0; pointer-events:none; transition: opacity 150ms ease; padding: 16px;
   }
-  .modal-overlay.open { opacity: 1; pointer-events:auto; }
+  .modal-overlay.open { opacity: 1; pointer-events:auto; transition-duration: 200ms; }
+  .modal-card, .welcome-card {
+    background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+    transform: scale(0.97) translateY(8px); transition: transform 150ms ease;
+  }
+  .modal-overlay.open .modal-card, .modal-overlay.open .welcome-card {
+    transform: none; transition: transform 220ms var(--ease-out);
+  }
   .modal-card {
-    width: min(94vw, 580px); min-height: 480px; max-height: 97vh; max-height: 97dvh; overflow-y:auto; overflow-x:hidden;
-    background: var(--surface);
-    border: none; padding: 0; display: flex; flex-direction: column;
-    border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
-    transform: scale(.97) translateY(6px); transition: transform .18s ease;
+    width: min(94vw, 520px); max-height: 92vh; max-height: 92dvh; overflow-y:auto; overflow-x:hidden;
+    display: flex; flex-direction: column; overscroll-behavior: contain;
   }
-  .modal-overlay.open .modal-card { transform: scale(1) translateY(0); }
 
-  /* --- First-time welcome popup --- */
+  /* --- About / first-visit sheet --- */
   .welcome-card {
-    width: min(94vw, 440px); max-height: 90vh; max-height: 90dvh; overflow-y: auto;
-    background: var(--surface); border: none; padding: 34px 30px 30px; text-align: center;
-    border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+    width: min(94vw, 460px); max-height: 92vh; max-height: 92dvh; overflow-y: auto;
+    padding: 32px 30px 26px;
   }
-  .welcome-flag { font-size: 40px; margin-bottom: 10px; }
-  .welcome-title {
-    font-family: 'Arial Black', 'Haettenschweiler', 'Franklin Gothic Heavy', Impact, sans-serif;
-    font-weight: 900; text-transform: uppercase; font-size: 32px; letter-spacing: -0.02em;
-    display: inline-block; transform: skewX(-9deg); margin: 0 0 18px; color: var(--cream);
-    text-shadow: 3px 3px 0 var(--gold), 3px 3px 12px rgba(var(--gold-rgb),0.7);
-  }
-  .welcome-title em { font-style: normal; color: var(--gold); text-shadow: 3px 3px 0 #000000, 3px 3px 12px rgba(var(--gold-rgb),0.7); }
-  .welcome-text { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 0 14px; text-align: left; }
-  .welcome-btn { width: 100%; margin-top: 8px; }
+  .welcome-title { margin: 0 0 6px; }
+  .welcome-title .brand { font-size: 30px; }
+  .welcome-lede { font: 200 24px/1.2 var(--font-display); letter-spacing: -0.03em; margin: 18px 0 12px; color: var(--text); }
+  .welcome-text { color: var(--text-2); font-size: 14px; line-height: 1.55; margin: 0 0 12px; }
+  .welcome-btn { width: 100%; margin-top: 10px; }
+  .about-credits { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); display:flex; flex-direction:column; gap: 6px; }
 
   .modal-head {
-    position: sticky; top: 0; z-index: 5; background: var(--surface);
-    padding: 30px 34px 14px; margin-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    position: sticky; top: 0; z-index: 5;
+    background: var(--surface-glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    padding: 22px 26px 14px;
   }
-  .modal-head-row { display:flex; align-items:flex-start; justify-content:space-between; }
-  .modal-body { padding: 0 34px 30px; flex: 1; display: flex; flex-direction: column; }
-  .modal-head .flag { font-size: 34px; line-height:1; }
+  .modal-head-row { display:flex; align-items:center; justify-content:space-between; gap: 12px; }
+  .modal-head-row > div { display:flex; align-items:center; gap: 12px; min-width: 0; }
+  .modal-body { padding: 4px 26px 24px; flex: 1; display: flex; flex-direction: column; }
+  .modal-head .flag { font-size: 30px; line-height:1; }
+  .modal-head .country-name {
+    font: 300 28px/1.1 var(--font-display); letter-spacing: -0.03em; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .modal-close {
+    background: var(--surface-2); border: none; color: var(--text-2);
+    width: 32px; height: 32px; cursor:pointer; font-size: 14px; line-height:1; padding: 0;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0; border-radius: 50%;
+  }
+  @media (hover: hover) and (pointer: fine) { .modal-close:hover { color: var(--text); background: var(--line-strong); } }
+  .modal-card hr { display: none; }
+
+  /* --- Poster + film details (view mode) --- */
+  .poster-placeholder {
+    width: 168px; aspect-ratio:2/3; background: var(--surface-2);
+    display:flex; align-items:center; justify-content:center; color: var(--text-2); margin: 6px auto 18px;
+    border-radius: var(--r-md); font-size: 28px;
+  }
+  .poster-placeholder svg { width: 40px; height: 40px; opacity: .45; }
+  .poster-display { width: 168px; aspect-ratio:2/3; object-fit:cover; background: var(--surface-2); display:block; margin: 6px auto 18px; border-radius: var(--r-md); box-shadow: var(--shadow-md); }
+  .poster-preview { width: 112px; aspect-ratio:2/3; object-fit:cover; background: var(--surface-2); display:none; margin: 4px auto 10px; border-radius: var(--r-sm); box-shadow: var(--shadow-md); }
+  .movie-title { font: 600 22px/1.2 var(--font-display); letter-spacing: -0.025em; color: var(--text); text-align:center; margin: 0 0 4px; }
+  .meta-line { font-size: 13px; color: var(--text-2); text-align:center; margin-bottom: 4px; }
+  .empty-msg { color: var(--text-2); font-size: 14px; line-height:1.5; text-align:center; margin: 0 0 4px; }
+
+  /* --- Buttons (Apple: sentence case, 44px, filled / tinted) --- */
+  .btn-row { display:flex; gap: 8px; margin-top: auto; padding-top: 18px; }
+  .btn-row button { flex:1; }
+  .btn-primary, .btn-secondary, .form-actions button {
+    min-height: var(--tap); padding: 0 16px; border: none; cursor:pointer;
+    font-size: 15px; font-weight: 600; letter-spacing: -0.01em; border-radius: var(--r-md);
+    display:inline-flex; align-items:center; justify-content:center; gap: 8px;
+  }
+  .btn-primary svg, .btn-secondary svg, .form-actions button svg { width: 17px; height: 17px; flex-shrink:0; }
+  .btn-primary, .form-actions .save { background: var(--accent); color: var(--on-accent); }
+  .btn-secondary, .form-actions .cancel { background: var(--surface-2); color: var(--text); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover, .form-actions .save:hover { background: var(--accent-press); }
+    .btn-secondary:hover, .form-actions .cancel:hover { background: var(--line-strong); }
+  }
+  .form-actions button:disabled { opacity: .6; cursor: default; }
+  .surprise-status { font-size: 13px; color: var(--text-2); text-align:center; min-height: 0; margin: 0; }
+  .surprise-status:empty { display: none; }
+
+  /* --- Per-country film list --- */
+  .movie-list-label { font-size: 12px; color: var(--text-2); text-align:left; margin: 20px 0 8px; letter-spacing: 0; }
+  .movie-list { display:flex; flex-direction:column; gap: 0; margin-top: 12px; border-radius: var(--r-md); overflow: hidden; background: var(--surface-2); }
+  .movie-list-label + .movie-list { margin-top: 0; }
+  .movie-row { display:flex; align-items:center; gap: 12px; padding: 8px 6px 8px 10px; cursor:pointer; transition: background-color 120ms ease; }
+  .movie-row + .movie-row { box-shadow: 0 -0.5px 0 var(--line-strong); }
+  @media (hover: hover) and (pointer: fine) { .movie-row:hover { background: var(--line); } }
+  .movie-row-thumb { width:32px; height:48px; object-fit:cover; background: var(--surface); flex-shrink:0; border-radius: 4px; }
+  .movie-row-text { flex:1; min-width:0; }
+  .movie-row-title { font-size: 14px; font-weight: 600; color: var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing: -0.01em; }
+  .movie-row-meta { font-size: 12px; color: var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .star-btn, .row-remove {
+    background: transparent; border: none; cursor: pointer; padding: 0;
+    width: 36px; height: 36px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius: 50%;
+  }
+  .star-btn { color: var(--star-off); font-size: 18px; }
+  .star-btn.active { color: var(--accent-text); }
+  .row-remove { color: var(--text-2); font-size: 14px; }
+  @media (hover: hover) and (pointer: fine) {
+    .star-btn:hover { color: var(--accent-text); background: var(--surface); }
+    .row-remove:hover { color: var(--text); background: var(--surface); }
+  }
+  .row-remove-full {
+    width: 100%; min-height: var(--tap); background: transparent; border: none; color: var(--accent-text);
+    font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px; border-radius: var(--r-md);
+  }
+  @media (hover: hover) and (pointer: fine) { .row-remove-full:hover { background: var(--accent-soft); } }
+
+  /* ===================== ADD/EDIT FORM: search field + suggestions ===================== */
+  form.edit-form { display:flex; flex-direction:column; flex: 1; }
+  form.edit-form .modal-body { gap: 12px; }
+  .field-wrap { position: relative; margin-top: 14px; }
+  .google-field {
+    display:flex; align-items:center; gap:10px; height: 46px;
+    background: var(--surface-2); border: 1px solid transparent; padding: 0 14px;
+    border-radius: var(--r-md); transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  .google-field:focus-within { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .google-icon { flex-shrink:0; display:flex; color: var(--text-2); }
+  .google-icon svg { width: 18px; height: 18px; }
+  .google-field input { flex:1; min-width:0; background: transparent; border: none; color: var(--text); font-size: 15px; outline:none; }
+  .google-field input::placeholder { color: var(--text-2); }
+  .suggest-dropdown {
+    position: absolute; left:0; right:0; top: calc(100% + 6px); z-index: 4;
+    background: var(--surface); border: 0.5px solid var(--line-strong); padding: 4px;
+    max-height: min(420px, 55vh); overflow-y: auto; border-radius: var(--r-md); box-shadow: var(--shadow-lg);
+  }
+  .suggest-item { display:flex; gap:12px; align-items:center; padding: 8px 10px; cursor:pointer; border-radius: var(--r-sm); }
+  .suggest-item:hover, .suggest-item.highlighted { background: var(--surface-2); }
+  .suggest-thumb { width:36px; height:54px; object-fit:cover; background: var(--surface-2); flex-shrink:0; border-radius: 4px; }
+  .suggest-text { display:flex; flex-direction:column; gap:2px; overflow:hidden; min-width:0; }
+  .suggest-title { font-size:14px; font-weight: 600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing: -0.01em; }
+  .suggest-meta { font-size:12px; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .suggest-country-match { color: var(--accent-text); font-weight: 600; }
+  .suggest-country-mismatch { color: var(--text-2); }
+  .suggest-country-unknown { color: var(--text-2); font-style: italic; }
+  .suggest-status { padding: 10px 12px; font-size: 13px; color: var(--text-2); }
+  .captured-line { display:none; font-size: 13px; color: var(--text-2); text-align:center; margin: 0; }
+  .captured-check { color: var(--accent-text); font-weight: 700; }
+  .dup-warning {
+    display:none; font-size: 13px; color: var(--text); text-align:left; line-height: 1.4;
+    margin: 0; padding: 10px 12px; background: var(--accent-soft); font-weight: 500;
+    border-radius: var(--r-sm); box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .form-actions { display:flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+  .form-actions button { flex:1; }
+  .back-link {
+    font-size: 14px; font-weight: 500; color: var(--accent-text); cursor:pointer; display:inline-flex; align-items:center;
+    min-height: 32px; align-self: flex-start; border-radius: var(--r-xs);
+  }
+  @media (hover: hover) and (pointer: fine) { .back-link:hover { text-decoration: underline; text-underline-offset: 2px; } }
+  .manual-fields { flex-direction: column; gap: 8px; }
+  .manual-fields input {
+    height: 42px; background: var(--surface-2); border: 1px solid transparent; color: var(--text);
+    padding: 0 12px; font-size: 14px; outline: none; border-radius: var(--r-sm);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  .manual-fields input:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .manual-fields input::placeholder { color: var(--text-2); }
+
+  /* ===================== SHORT VIEWPORT ===================== */
+  @media (max-height: 700px) and (min-width: 721px) {
+    .hero { padding: 4px 0 10px; }
+    .sub { display: none; }
+    .hero-title { font-size: 30px; }
+    .progress-num { font-size: 32px; }
+  }
+
+  /* ===================== TABLET / PHONE ===================== */
+  @media (max-width: 720px) {
+    .wrap { padding: 0 16px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+    .bar { height: 54px; }
+    .brand { font-size: 23px; }
+    .hero { display: block; padding: 0 0 10px; }
+    .hero-title, .sub { display: none; }
+    .progress { text-align: left; min-width: 0; display:flex; align-items:center; gap: 10px; }
+    .progress-num { font-size: 15px; font-weight: 400; letter-spacing: -0.01em; }
+    .progress-num b { font-weight: 700; }
+    .progress-label { margin: 0; display:inline; font-size: 13px; }
+    .progress-track { flex: 1; margin: 0; }
+    .view-btn { padding: 0 12px; }
+    .view-btn .seg-label { display: none; }
+    .map-card, .list-card { margin-top: 10px; }
+    .map-legend { display: none; }
+    .list-body { --cell: 104px; gap: 5px; }
+    .footer-note { display: none; }
+    .app-footer { margin-top: 8px; }
+  }
+  @media (max-width: 600px) {
+    /* Bottom sheet (Apple): slides up from the edge it lives on, iOS drawer curve */
+    .modal-overlay { align-items: flex-end; padding: 0; }
+    .modal-card, .welcome-card {
+      width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0;
+      transform: translateY(100%); transition: transform 200ms ease-in;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .modal-overlay.open .modal-card, .modal-overlay.open .welcome-card { transform: none; transition: transform 380ms var(--ease-sheet); }
+    .modal-head { padding: 20px 18px 12px; }
+    .modal-body { padding: 4px 18px 20px; }
+    .welcome-card { padding: 28px 20px 20px; }
+  }
+
+  /* ===================== TOUCH: 44px hit areas, 16px inputs (no iOS focus zoom) ===================== */
+  @media (pointer: coarse) {
+    .icon-btn, .zoom-controls button, .search-clear, .star-btn, .row-remove, .modal-close { width: var(--tap); height: var(--tap); }
+    .view-btn { height: 38px; min-width: var(--tap); justify-content: center; }
+    .view-toggle { padding: 3px; }
+    #search { height: var(--tap); }
+    .io-btn { height: var(--tap); padding: 0 16px; }
+    .back-link { min-height: var(--tap); }
+    .key-btn, .about-credits a { display:inline-flex; align-items:center; min-height: var(--tap); }
+  }
+  @media (max-width: 720px), (pointer: coarse) {
+    #search, .google-field input, .manual-fields input { font-size: 16px; }
+  }
+
+  /* ===================== PREFERENCES ===================== */
+  @media (prefers-reduced-motion: reduce) {
+    .modal-card, .welcome-card, .modal-overlay.open .modal-card, .modal-overlay.open .welcome-card { transform: none !important; transition: none !important; }
+    .progress-fill { transition: none; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .modal-head, .zoom-group, .map-caption span:not(:empty) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+
   /* Hairline edge so white/light flags (Japan, Poland, Indonesia…) don't melt into the background.
      Flags are emoji glyphs (wavy on Apple), so a box-shadow/outline would frame the text box rather
      than the flag; drop-shadow follows the glyph's actual shape and doesn't affect size or layout. */
   .modal-head .flag, .list-flag { filter: drop-shadow(0 0 0.5px var(--flag-outline)); }
-  .modal-head .country-name {
-    font-family: var(--font-display);
-    font-weight: 600; text-transform: uppercase; letter-spacing: .01em;
-    display: inline-block; line-height: 1.35;
-    font-size: 25px; color: var(--cream); margin: 10px 0 2px;
-  }
-  .modal-close {
-    background: var(--surface-2); border: none; color: var(--muted);
-    width: 34px; height: 34px; cursor:pointer; font-size: 15px; line-height:1;
-    display:flex; align-items:center; justify-content:center; flex-shrink:0;
-    border-radius: 50%; transition: all .15s ease;
-  }
-  .modal-close:hover { color: #fff; background: var(--gold); }
-  .modal-card hr { border: none; border-top: 1px solid var(--line); margin: 6px 0 16px; }
-
-  /* --- Poster display (view mode) --- */
-  .poster-placeholder {
-    width: 190px; aspect-ratio:2/3; border:1px solid var(--line); background: var(--surface-2);
-    display:flex; align-items:center; justify-content:center; color: var(--muted); margin: 4px auto 16px;
-    border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
-  }
-  .poster-placeholder svg { width: 42px; height: 42px; opacity: .5; }
-  .poster-display { width: 190px; aspect-ratio:2/3; object-fit:cover; border:none; background: var(--surface-2); display:block; margin: 4px auto 16px; border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
-  .poster-preview { width: 130px; aspect-ratio:2/3; object-fit:cover; border:1px solid var(--line); background: var(--surface-2); display:none; margin: 0 auto 12px; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
-  .movie-title { font-family: var(--font-display); font-style: normal; font-weight: 300; font-size: 26px; color: var(--gold); text-align:center; line-height:1.25; margin: 0 0 8px; }
-  .meta-line { font-size: 12.5px; color: var(--muted); text-align:center; margin-bottom: 6px; }
-  .empty-msg { color: var(--muted); font-size: 13px; line-height:1.6; text-align:center; margin: 6px 0 4px; }
-
-  /* --- Add-film button (view mode) --- */
-  .btn-row { display:flex; gap:8px; margin-top: auto; padding-top: 16px; }
-  .btn-row button { flex:1; }
-  .btn-primary, .btn-secondary {
-    font-family: var(--font-mono); font-size: 11px; letter-spacing:.1em; text-transform:uppercase; font-weight: 600;
-    padding: 12px; cursor:pointer; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); transition: all .15s ease;
-  }
-  .btn-primary { background: var(--gold); color:#fff; border:none; }
-  .btn-primary:hover { background: var(--gold-dim); box-shadow: var(--shadow-md); transform: translateY(-1px); }
-  .btn-secondary { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); box-shadow: none; }
-  .btn-secondary:hover { color: var(--cream); }
-  .surprise-status { font-size: 10.5px; color: var(--muted); text-align:center; min-height: 13px; margin: -4px 0 4px; }
-
-  /* --- Per-country movie list: multiple films, one starred as the favorite --- */
-  .movie-list-label { font-size: 10.5px; color: var(--muted); text-align:center; margin: 16px 0 8px; }
-  .movie-list { display:flex; flex-direction:column; gap: 6px; margin-top: 6px; }
-  .movie-row { display:flex; align-items:center; gap:10px; padding: 8px 10px; background: var(--surface-2); cursor:pointer; border-radius: var(--radius-sm); transition: all .15s ease; }
-  .movie-row:hover { background: var(--map-hover); box-shadow: var(--shadow-sm); }
-  .movie-row-thumb { width:32px; height:45px; object-fit:cover; background: var(--surface); flex-shrink:0; border-radius: 6px; }
-  .movie-row-text { flex:1; min-width:0; }
-  .movie-row-title { font-size: 12.5px; color: var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .movie-row-meta { font-size: 10.5px; color: var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .star-btn {
-    background: transparent; border: none; color: var(--line); font-size: 17px; cursor: pointer;
-    width: 28px; height: 28px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
-    border-radius: 50%; transition: all .15s ease;
-  }
-  .star-btn.active { color: var(--gold); }
-  .star-btn:hover { color: var(--gold-dim); background: var(--surface); }
-  .row-remove {
-    background: transparent; border: none; color: var(--muted); font-size: 14px; cursor: pointer;
-    width: 26px; height: 26px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
-    border-radius: 50%; transition: all .15s ease;
-  }
-  .row-remove:hover { color: #fff; background: var(--velvet); }
-  .row-remove-full {
-    width: 100%; background: transparent; border: 1px solid var(--line); color: var(--velvet);
-    font-family: var(--font-mono); font-size: 11px; letter-spacing:.08em; text-transform:uppercase; font-weight: 600;
-    padding: 10px; cursor: pointer; margin-top: 2px; border-radius: var(--radius-sm); transition: all .15s ease;
-  }
-  .row-remove-full:hover { color: #fff; background: var(--velvet); border-color: var(--velvet); }
-
-  /* ---------- Add / edit form: single Google-style field with autocomplete dropdown ---------- */
-  /* ===================== ADD/EDIT FORM: single search field + suggestions ===================== */
-  form.edit-form { display:flex; flex-direction:column; gap:14px; margin-top: 10px; flex: 1; }
-  .field-wrap { position: relative; margin-top: 14px; }
-  .google-field {
-    display:flex; align-items:center; gap:10px;
-    background: var(--surface-2); border: 1px solid var(--line);
-    padding: 13px 18px; transition: border-color .15s ease, box-shadow .15s ease;
-    border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
-  }
-  .google-field:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(var(--gold-rgb),0.15); }
-  .google-icon { flex-shrink:0; opacity:.75; display:flex; }
-  .google-icon svg { width: 17px; height: 17px; }
-  .google-field input {
-    flex:1; background: transparent; border: none; color: var(--cream);
-    font-family: var(--font-mono); font-size: 14px; outline:none;
-  }
-  .google-field input::placeholder { color: var(--muted); }
-  /* --- Autocomplete suggestion dropdown --- */
-  .suggest-dropdown {
-    position: absolute; left:0; right:0; top: calc(100% + 8px); z-index: 4;
-    background: var(--surface); border: 1px solid var(--line);
-    max-height: 420px; overflow-y: auto; border-radius: var(--radius-md); box-shadow: var(--shadow-md);
-  }
-  .suggest-item { display:flex; gap:12px; align-items:center; padding: 10px 14px; cursor:pointer; border-radius: var(--radius-sm); margin: 4px; }
-  .suggest-item:hover, .suggest-item.highlighted { background: var(--surface-2); }
-  .suggest-thumb { width:40px; height:56px; object-fit:cover; background: var(--surface-2); flex-shrink:0; border-radius: 6px; }
-  .suggest-text { display:flex; flex-direction:column; gap:2px; overflow:hidden; min-width:0; }
-  .suggest-title { font-size:13.5px; color:var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .suggest-meta { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .suggest-country-match { color: var(--gold); }
-  .suggest-country-mismatch { color: var(--velvet); }
-  .suggest-country-unknown { color: var(--muted); font-style: italic; }
-  .suggest-status { padding: 10px 14px; font-size: 11px; color: var(--muted); }
-  .captured-line {
-    display:none; font-size: 11px; color: var(--gold); text-align:center;
-    margin: -6px 0 0; letter-spacing: .01em;
-  }
-  .captured-check { color: var(--gold); font-weight: bold; }
-  .dup-warning {
-    display:none; font-size: 12.5px; color: #ffffff; text-align:center;
-    margin: 2px 0 0; padding: 9px 12px; background: var(--gold); font-weight: 600; letter-spacing: .01em;
-    border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
-  }
-  .form-actions { display:flex; gap:8px; margin-top: auto; padding-top: 8px; }
-  .form-actions button { flex:1; font-family: var(--font-mono); font-size: 11px; letter-spacing:.1em; text-transform:uppercase; font-weight: 600; padding: 12px; cursor:pointer; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); transition: all .15s ease; }
-  .form-actions .save { background: var(--gold); color:#fff; border:none; }
-  .form-actions .save:hover { background: var(--gold-dim); box-shadow: var(--shadow-md); transform: translateY(-1px); }
-  .form-actions .cancel { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); box-shadow: none; }
-  .form-actions .cancel:hover { color: var(--cream); }
-  .back-link { font-size: 10.5px; color: var(--gold); cursor:pointer; margin-bottom: 12px; display:inline-block; }
-  .back-link:hover { color: var(--cream); }
-  .manual-fields { flex-direction: column; gap: 8px; margin-bottom: 4px; }
-  .manual-fields input {
-    background: var(--surface-2); border: 1px solid var(--line); color: var(--cream);
-    padding: 10px 12px; font-family: var(--font-mono); font-size: 12.5px; outline: none;
-    border-radius: var(--radius-sm); transition: border-color .15s ease, box-shadow .15s ease;
-  }
-  .manual-fields input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(var(--gold-rgb),0.15); }
-  .manual-fields input::placeholder { color: var(--muted); }
-  /* ===================== SHORT-VIEWPORT FALLBACK ===================== */
-  @media (max-height: 640px) {
-    .wrap { padding: 10px 24px 8px; }
-    header.top { margin-bottom: 6px; }
-    .sub { display: none; }
-    .search-wrap { margin-top: 6px; }
-    #search { padding: 7px 32px 7px 12px; }
-    .key-row { display: none; }
-    .map-card { margin-top: 8px; }
-  }
-  /* ===================== NARROW-SCREEN (PHONE) FALLBACK ===================== */
-  @media (max-width: 480px) {
-    .wrap { padding: 14px 14px 10px; }
-    /* Reserve room so the absolutely-positioned theme switch never overlaps the title text */
-    header.top { padding-right: 78px; }
-    h1 { font-size: clamp(24px, 8vw, 36px); }
-    .theme-switch { width: 70px; height: 28px; }
-    .theme-switch-knob { width: 32px; height: 22px; }
-    html.theme-dark .theme-switch-knob { transform: translateX(36px); }
-    .switch-icon { width: 35px; height: 28px; font-size: 9px; }
-    /* Let the Map/List/Export/Help row wrap to a second line instead of overflowing off-screen */
-    .view-toggle { flex-wrap: wrap; row-gap: 8px; }
-    .view-btn { padding: 7px 12px; font-size: 10px; }
-    .modal-head { padding: 24px 18px 12px; }
-    .modal-body { padding: 0 18px 22px; }
-  }
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <header class="top">
-    <button type="button" id="theme-toggle" class="theme-switch" onclick="toggleTheme()" title="Toggle Light/Noir" aria-pressed="false">
-      <span class="theme-switch-knob"></span>
-      <span class="switch-icon switch-icon-light">Light</span>
-      <span class="switch-icon switch-icon-dark">Noir</span>
-    </button>
-    <h1>Cine<em>map</em></h1>
-    <p class="sub">A film for every country in the world — build your personal movie map, one country at a time. Add as many films as you want per country, then star your favorite to show it on the map and list. Red means it already has one.</p>
-    <div class="search-wrap">
-      <input id="search" type="text" placeholder="Find a country by name…" autocomplete="off" list="country-list">
-      <button type="button" id="search-clear" class="search-clear" onclick="clearSearch()" style="display:none;" title="Clear search">×</button>
+    <div class="bar">
+      <h1 class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>cine<em>map</em></span></h1>
+      <div class="bar-actions">
+        <button type="button" class="icon-btn" onclick="exportPosterWall()" title="Export poster wall" aria-label="Export poster wall">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><path d="M12 15v6M9 18l3 3 3-3"/></svg>
+        </button>
+        <button type="button" class="icon-btn" onclick="document.getElementById('welcome-overlay').classList.add('open')" title="About Cinemap" aria-label="About Cinemap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5v.01"/></svg>
+        </button>
+        <button type="button" id="theme-toggle" class="icon-btn theme-switch" onclick="toggleTheme()" title="Switch light/dark theme" aria-label="Dark theme" aria-pressed="false">
+          <span class="icon-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></span>
+          <span class="icon-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+        </button>
+      </div>
+    </div>
+    <div class="hero">
+      <div>
+        <p class="hero-title">A film for every country.</p>
+        <p class="sub">Build your personal movie map, one country at a time. Add as many films as you like, then star a favourite to show it on the map and in the list.</p>
+      </div>
+      <div class="progress" aria-live="polite">
+        <span class="progress-num"><b id="progress-count">0</b><span class="progress-of"> / <span id="progress-total">176</span></span></span>
+        <span class="progress-label">countries with a film</span>
+        <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search" type="text" placeholder="Find a country" autocomplete="off" list="country-list" aria-label="Find a country">
+        <button type="button" id="search-clear" class="search-clear" onclick="clearSearch()" style="display:none;" title="Clear search" aria-label="Clear search">×</button>
+      </div>
+      <div class="view-toggle" role="group" aria-label="View">
+        <button type="button" id="view-btn-map" class="view-btn active" onclick="setView('map')" aria-label="Map">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span class="seg-label">Map</span>
+        </button>
+        <button type="button" id="view-btn-list" class="view-btn" onclick="setView('list')" aria-label="List">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="seg-label">List</span>
+        </button>
+      </div>
     </div>
     <datalist id="country-list"><option value="Afghanistan"><option value="Albania"><option value="Algeria"><option value="Angola"><option value="Argentina"><option value="Armenia"><option value="Australia"><option value="Austria"><option value="Azerbaijan"><option value="Bahamas"><option value="Bangladesh"><option value="Belarus"><option value="Belgium"><option value="Belize"><option value="Benin"><option value="Bhutan"><option value="Bolivia"><option value="Bosnia and Herzegovina"><option value="Botswana"><option value="Brazil"><option value="Brunei"><option value="Bulgaria"><option value="Burkina Faso"><option value="Burundi"><option value="Cambodia"><option value="Cameroon"><option value="Canada"><option value="Central African Republic"><option value="Chad"><option value="Chile"><option value="China"><option value="Colombia"><option value="Congo"><option value="Costa Rica"><option value="Cote d'Ivoire"><option value="Croatia"><option value="Cuba"><option value="Cyprus"><option value="Czech Republic"><option value="DR Congo"><option value="Denmark"><option value="Djibouti"><option value="Dominican Republic"><option value="Ecuador"><option value="Egypt"><option value="El Salvador"><option value="Equatorial Guinea"><option value="Eritrea"><option value="Estonia"><option value="Eswatini"><option value="Ethiopia"><option value="Falkland Islands"><option value="Fiji"><option value="Finland"><option value="Fr. S. Antarctic Lands"><option value="France"><option value="Gabon"><option value="Gambia"><option value="Georgia"><option value="Germany"><option value="Ghana"><option value="Greece"><option value="Greenland"><option value="Guatemala"><option value="Guinea"><option value="Guinea-Bissau"><option value="Guyana"><option value="Haiti"><option value="Honduras"><option value="Hungary"><option value="Iceland"><option value="India"><option value="Indonesia"><option value="Iran"><option value="Iraq"><option value="Ireland"><option value="Israel"><option value="Italy"><option value="Jamaica"><option value="Japan"><option value="Jordan"><option value="Kazakhstan"><option value="Kenya"><option value="Kuwait"><option value="Kyrgyzstan"><option value="Laos"><option value="Latvia"><option value="Lebanon"><option value="Lesotho"><option value="Liberia"><option value="Libya"><option value="Lithuania"><option value="Luxembourg"><option value="Madagascar"><option value="Malawi"><option value="Malaysia"><option value="Mali"><option value="Malta"><option value="Mauritania"><option value="Mexico"><option value="Moldova"><option value="Mongolia"><option value="Montenegro"><option value="Morocco"><option value="Mozambique"><option value="Myanmar"><option value="Namibia"><option value="Nepal"><option value="Netherlands"><option value="New Caledonia"><option value="New Zealand"><option value="Nicaragua"><option value="Niger"><option value="Nigeria"><option value="North Korea"><option value="North Macedonia"><option value="Norway"><option value="Oman"><option value="Pakistan"><option value="Palestine"><option value="Panama"><option value="Papua New Guinea"><option value="Paraguay"><option value="Peru"><option value="Philippines"><option value="Poland"><option value="Portugal"><option value="Puerto Rico"><option value="Qatar"><option value="Romania"><option value="Russia"><option value="Rwanda"><option value="Saudi Arabia"><option value="Senegal"><option value="Serbia"><option value="Sierra Leone"><option value="Singapore"><option value="Slovakia"><option value="Slovenia"><option value="Solomon Islands"><option value="Somalia"><option value="Somaliland"><option value="South Africa"><option value="South Korea"><option value="South Sudan"><option value="Spain"><option value="Sri Lanka"><option value="Sudan"><option value="Suriname"><option value="Sweden"><option value="Switzerland"><option value="Syria"><option value="Taiwan"><option value="Tajikistan"><option value="Tanzania"><option value="Thailand"><option value="Timor-Leste"><option value="Togo"><option value="Trinidad and Tobago"><option value="Tunisia"><option value="Turkey"><option value="Turkmenistan"><option value="Uganda"><option value="Ukraine"><option value="United Arab Emirates"><option value="United Kingdom"><option value="United States"><option value="Uruguay"><option value="Uzbekistan"><option value="Vanuatu"><option value="Venezuela"><option value="Vietnam"><option value="Western Sahara"><option value="Yemen"><option value="Zambia"><option value="Zimbabwe"></datalist>
-    <div class="view-toggle">
-      <button type="button" id="view-btn-map" class="view-btn active" onclick="setView('map')">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
-        Map
-      </button>
-      <button type="button" id="view-btn-list" class="view-btn" onclick="setView('list')">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        List
-      </button>
-      <button type="button" class="icon-btn" onclick="exportPosterWall()" title="Export poster wall">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3v12"/>
-          <path d="M7 8l5-5 5 5"/>
-          <path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
-        </svg>
-      </button>
-      <button type="button" class="icon-btn" onclick="document.getElementById('welcome-overlay').classList.add('open')" title="What is this?">?</button>
-    </div>
   </header>
 
   <div class="map-card" id="map-card">
     <div class="zoom-controls">
-      <button type="button" onclick="zoomButton(1.4)" title="Zoom in">+</button>
-      <button type="button" onclick="zoomButton(1/1.4)" title="Zoom out">−</button>
-      <button type="button" onclick="resetMapView()" title="Reset view">⟲</button>
+      <div class="zoom-group">
+        <button type="button" onclick="zoomButton(1.4)" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" onclick="zoomButton(1/1.4)" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      </div>
+      <div class="zoom-group">
+        <button type="button" onclick="resetMapView()" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M4.5 13.5A8 8 0 1 0 6.3 6.3L4 9"/></svg></button>
+      </div>
     </div>
     <svg id="map-svg" viewBox="30.767 241.591 784.077 458.627" xmlns="http://www.w3.org/2000/svg">
 <g>
@@ -894,26 +1034,21 @@
     <path id="zw" d="M468.52,578.226l7.755,8.757l5.946,1.513l3.984-6.248l-0.312-8.281l-6.465-3.337l-2.431,1.098l-3.62,5.524l-5.014-0.053L468.52,578.226L468.52,578.226z"/>
 </g>
     </svg>
-    <div class="map-caption">
-      <span id="hover-name">&nbsp;</span>
-    </div>
+    <div class="map-caption" aria-hidden="true"><span id="hover-name"></span></div>
+    <div class="map-legend" aria-hidden="true"><span><i class="on"></i>Has a film</span><span><i></i>No film yet</span></div>
   </div>
 
   <div class="list-card" id="list-card" style="display:none;">
     <div id="list-body" class="list-body"></div>
   </div>
 
-  <div class="data-io">
-    <button type="button" class="io-btn" onclick="exportPicksJSON()">Export</button>
-    <button type="button" class="io-btn" onclick="document.getElementById('import-file-input').click()">Import</button>
-    <input type="file" id="import-file-input" accept="application/json" style="display:none;" onchange="importPicksJSON(event)">
-  </div>
-
-  <footer>
-    <p class="key-row" style="margin: 0;">IMDb data via <a href="https://www.omdbapi.com/" target="_blank" rel="noopener">OMDb</a> — <span id="key-status">checking…</span> · <button type="button" class="key-btn" onclick="promptForOmdbKey()">Set free API key</button></p>
-    <p class="key-row" style="margin: 4px 0 0;">Film search data via <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-    <!-- Replace the href below with your Buy Me a Coffee / Ko-fi / PayPal.me link once you've picked one -->
-    <p class="key-row" style="margin: 4px 0 0;"><a href="https://paypal.me/Zizifusx" target="_blank" rel="noopener">☕ Support this project</a></p>
+  <footer class="app-footer">
+    <div class="data-io">
+      <button type="button" class="io-btn" onclick="exportPicksJSON()" aria-label="Export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Export</button>
+      <button type="button" class="io-btn" onclick="document.getElementById('import-file-input').click()" aria-label="Import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Import</button>
+      <input type="file" id="import-file-input" accept="application/json" style="display:none;" onchange="importPicksJSON(event)">
+    </div>
+    <span class="footer-note">Your picks are saved in this browser. Export a backup to move them.</span>
   </footer>
 
 </div>
@@ -923,12 +1058,18 @@
 </div>
 
 <div class="modal-overlay" id="welcome-overlay" onclick="if(event.target===this) dismissWelcome()">
-  <div class="welcome-card">
-    <div class="welcome-flag">🗺️</div>
-    <div class="welcome-title">Cine<em>map</em></div>
-    <p class="welcome-text">You know those scratch-off travel maps people use to mark every country they've visited? This is that — but for movies.</p>
-    <p class="welcome-text">Tap any country and search for a film — it's instant, and shows real posters plus whether it's actually from that country. Add as many films as you like per country, then star your favorite to show it on the map and list. Can't find something? You can always add it manually.</p>
-    <button type="button" class="btn-primary welcome-btn" onclick="dismissWelcome()">Got it — let's explore</button>
+  <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <h2 class="welcome-title" id="welcome-title"><span class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>cine<em>map</em></span></span></h2>
+    <p class="welcome-lede">Like a scratch-off travel map, but for films.</p>
+    <p class="welcome-text">Tap any country and search for a film. Results are instant, show real posters, and tell you whether the film is actually from that country.</p>
+    <p class="welcome-text">Add as many films as you like per country, then star a favourite to show it on the map and in the list. Can’t find something? Add it by hand.</p>
+    <button type="button" class="btn-primary welcome-btn" onclick="dismissWelcome()">Got it — let’s explore</button>
+    <div class="about-credits">
+      <p class="key-row">IMDb data via <a href="https://www.omdbapi.com/" target="_blank" rel="noopener">OMDb</a> — <span id="key-status">checking…</span> · <button type="button" class="key-btn" onclick="promptForOmdbKey()">Set free API key</button></p>
+      <p class="key-row">Film search data via <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      <!-- Replace the href below with your Buy Me a Coffee / Ko-fi / PayPal.me link once you've picked one -->
+      <p class="key-row"><a href="https://paypal.me/Zizifusx" target="_blank" rel="noopener">Support this project</a></p>
+    </div>
   </div>
 </div>
 
@@ -947,6 +1088,7 @@ try {
   if (localStorage.getItem('theme-pref') === 'dark') document.documentElement.classList.add('theme-dark');
 } catch (e) { /* localStorage unavailable — default light stays, async check will still run */ }
 
+const ICON_DICE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>';
 const ICON_FILM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 6 3 11l-1-3.5L19.2 2.5z"/><path d="M2 11h20v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><path d="m6.2 5.3 3.1 3.9M11.2 4 14.3 7.9M16.2 2.8l3.1 3.9"/></svg>';
 
 const COUNTRY_NAMES = {"af": "Afghanistan", "al": "Albania", "dz": "Algeria", "ao": "Angola", "ar": "Argentina", "am": "Armenia", "au": "Australia", "at": "Austria", "az": "Azerbaijan", "bs": "Bahamas", "bd": "Bangladesh", "by": "Belarus", "be": "Belgium", "bz": "Belize", "bj": "Benin", "bt": "Bhutan", "bo": "Bolivia", "ba": "Bosnia and Herzegovina", "bw": "Botswana", "br": "Brazil", "bn": "Brunei", "bg": "Bulgaria", "bf": "Burkina Faso", "bi": "Burundi", "kh": "Cambodia", "cm": "Cameroon", "ca": "Canada", "cf": "Central African Republic", "td": "Chad", "cl": "Chile", "cn": "China", "co": "Colombia", "cg": "Congo", "cr": "Costa Rica", "ci": "Cote d'Ivoire", "hr": "Croatia", "cu": "Cuba", "cy": "Cyprus", "cz": "Czech Republic", "cd": "DR Congo", "dk": "Denmark", "dj": "Djibouti", "do": "Dominican Republic", "ec": "Ecuador", "eg": "Egypt", "sv": "El Salvador", "gq": "Equatorial Guinea", "er": "Eritrea", "ee": "Estonia", "et": "Ethiopia", "fk": "Falkland Islands", "fj": "Fiji", "fi": "Finland", "tf": "Fr. S. Antarctic Lands", "fr": "France", "ga": "Gabon", "gm": "Gambia", "ge": "Georgia", "de": "Germany", "gh": "Ghana", "gr": "Greece", "gl": "Greenland", "gt": "Guatemala", "gn": "Guinea", "gw": "Guinea-Bissau", "gy": "Guyana", "ht": "Haiti", "hn": "Honduras", "hu": "Hungary", "is": "Iceland", "in": "India", "id": "Indonesia", "ir": "Iran", "iq": "Iraq", "ie": "Ireland", "il": "Israel", "it": "Italy", "jm": "Jamaica", "jp": "Japan", "jo": "Jordan", "kz": "Kazakhstan", "ke": "Kenya", "kw": "Kuwait", "kg": "Kyrgyzstan", "la": "Laos", "lv": "Latvia", "lb": "Lebanon", "ls": "Lesotho", "lr": "Liberia", "ly": "Libya", "lt": "Lithuania", "lu": "Luxembourg", "mk": "North Macedonia", "mg": "Madagascar", "mw": "Malawi", "my": "Malaysia", "ml": "Mali", "mt": "Malta", "mr": "Mauritania", "mx": "Mexico", "md": "Moldova", "mn": "Mongolia", "me": "Montenegro", "ma": "Morocco", "mz": "Mozambique", "mm": "Myanmar", "na": "Namibia", "np": "Nepal", "nl": "Netherlands", "nc": "New Caledonia", "nz": "New Zealand", "ni": "Nicaragua", "ne": "Niger", "ng": "Nigeria", "kp": "North Korea", "no": "Norway", "om": "Oman", "pk": "Pakistan", "ps": "Palestine", "pa": "Panama", "pg": "Papua New Guinea", "py": "Paraguay", "pe": "Peru", "ph": "Philippines", "pl": "Poland", "pt": "Portugal", "pr": "Puerto Rico", "qa": "Qatar", "ro": "Romania", "ru": "Russia", "rw": "Rwanda", "sa": "Saudi Arabia", "sn": "Senegal", "rs": "Serbia", "sl": "Sierra Leone", "sg": "Singapore", "sk": "Slovakia", "si": "Slovenia", "sb": "Solomon Islands", "so": "Somalia", "_somaliland": "Somaliland", "za": "South Africa", "kr": "South Korea", "ss": "South Sudan", "es": "Spain", "lk": "Sri Lanka", "sd": "Sudan", "sr": "Suriname", "sz": "Eswatini", "se": "Sweden", "ch": "Switzerland", "sy": "Syria", "tw": "Taiwan", "tj": "Tajikistan", "tz": "Tanzania", "th": "Thailand", "tl": "Timor-Leste", "tg": "Togo", "tt": "Trinidad and Tobago", "tn": "Tunisia", "tr": "Turkey", "tm": "Turkmenistan", "ug": "Uganda", "ua": "Ukraine", "ae": "United Arab Emirates", "gb": "United Kingdom", "us": "United States", "uy": "Uruguay", "uz": "Uzbekistan", "vu": "Vanuatu", "ve": "Venezuela", "vn": "Vietnam", "eh": "Western Sahara", "ye": "Yemen", "zm": "Zambia", "zw": "Zimbabwe"};
@@ -1435,7 +1577,18 @@ function getMovie(code) {
 let currentView = 'map';
 
 
+function updateProgress() {
+  const total = Object.keys(COUNTRY_NAMES).length;
+  const picked = Object.keys(COUNTRY_NAMES).filter(c => getMovie(c)).length;
+  const count = document.getElementById('progress-count');
+  if (!count) return;
+  count.textContent = picked;
+  document.getElementById('progress-total').textContent = total;
+  document.getElementById('progress-fill').style.width = (picked / total * 100).toFixed(2) + '%';
+}
+
 function paintMap() {
+  updateProgress();
   const svg = document.getElementById('map-svg');
   for (const code of Object.keys(COUNTRY_NAMES)) {
     const el = svg.querySelector('[id="' + CSS.escape(code) + '"]');
@@ -1483,10 +1636,9 @@ function renderListView(filterQuery) {
         const posterStyle = hasPoster
           ? ' style="background-image: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.9) 100%), url(&quot;' + escapeAttr(movie.posterUrl) + '&quot;);"'
           : '';
-        const delay = (i % 6) * 1.5; // stagger so tiles don't all flip in unison
         const backMeta = (movie.year || '') + (movie.director ? (movie.year ? ' · ' : '') + movie.director : '');
         html += '<div class="list-row picked' + (hasPoster ? ' has-poster' : '') + '" title="' + escapeAttr(tooltip) + '" onclick="openModal(\'' + code + '\')">';
-        html += '<div class="flip-inner" style="animation-delay:' + delay + 's;">';
+        html += '<div class="flip-inner">';
         html += '<div class="flip-face flip-front"' + posterStyle + '>';
         html += '<span class="list-flag">' + flag + '</span>';
         html += '<span class="list-country">' + escapeHtml(name) + '</span>';
@@ -1558,7 +1710,7 @@ function renderView(code) {
     html += '<div class="poster-placeholder">' + ICON_FILM + '</div>';
     html += '<p class="empty-msg">No film added yet for ' + escapeHtml(name) + '.</p>';
     html += '<div class="btn-row"><button class="btn-primary" onclick="renderFormView(\'' + code + '\')">Add film</button>';
-    html += '<button class="btn-secondary" onclick="renderFormView(\'' + code + '\'); suggestRandomFilmForCode(\'' + code + '\')">🎲 Surprise me</button></div>';
+    html += '<button class="btn-secondary" onclick="renderFormView(\'' + code + '\'); suggestRandomFilmForCode(\'' + code + '\')">' + ICON_DICE + 'Surprise me</button></div>';
   } else {
     if (fav.posterUrl) {
       html += '<img class="poster-display" src="' + escapeAttr(fav.posterUrl) + '" alt="' + escapeAttr(fav.title) + '" onerror="this.outerHTML=\'<div class=&quot;poster-placeholder&quot;>🎬</div>\'">';
@@ -1629,7 +1781,7 @@ function renderFormView(code, editId) {
   html += '<input id="f-poster-manual" type="text" value="' + escapeAttr(manualPosterVal) + '" placeholder="Poster image URL (optional)" oninput="onManualFieldInput()">';
   html += '</div>';
   html += '<div class="form-actions"><button type="submit" class="save">' + (editId ? 'Save changes' : 'Add film') + '</button>';
-  html += '<button type="button" id="surprise-btn" class="cancel" onclick="suggestRandomFilmForCode(\'' + code + '\')">🎲 Surprise Again</button></div>';
+  html += '<button type="button" id="surprise-btn" class="cancel" onclick="suggestRandomFilmForCode(\'' + code + '\')">' + ICON_DICE + 'Surprise me</button></div>';
   if (editId) {
     html += '<button type="button" class="row-remove-full" onclick="removeMovie(\'' + code + '\', \'' + editId + '\')">Remove this pick</button>';
   }
@@ -1698,14 +1850,14 @@ function updateDupWarning(code, editId) {
 
   const sameCountryDupe = getMovies(code).some(m => m.id !== editId && m.title.trim().toLowerCase() === title.toLowerCase());
   if (sameCountryDupe) {
-    el.textContent = '⚠ "' + title + '" is already on this country\u2019s list — pick a different title.';
+    el.textContent = '\u201c' + title + '\u201d is already on this country\u2019s list. Pick a different title.';
     el.style.display = 'block';
     return;
   }
 
   const matches = findDuplicateCountries(title, code);
   if (matches.length) {
-    el.textContent = '⚠ Already used for ' + matches.join(', ');
+    el.textContent = 'Already used for ' + matches.join(', ') + '.';
     el.style.display = 'block';
   } else {
     el.textContent = '';
@@ -1719,7 +1871,7 @@ async function suggestRandomFilmForCode(code) {
   const dropdown = document.getElementById('suggest-dropdown');
   if (dropdown) dropdown.style.display = 'none';
   const countryName = COUNTRY_NAMES[code] || code;
-  if (btn) { btn.disabled = true; btn.textContent = '🎲 Picking…'; }
+  if (btn) { btn.disabled = true; btn.innerHTML = ICON_DICE + 'Picking…'; }
   if (status) status.textContent = 'Looking for a film from ' + countryName + '…';
   try {
     const result = await suggestRandomFilm(countryName);
@@ -1733,7 +1885,7 @@ async function suggestRandomFilmForCode(code) {
     console.error('suggestRandomFilm failed', e);
     if (status) status.textContent = 'Live suggestions need a regular browser tab — type a title by hand instead.';
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🎲 Surprise Again'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = ICON_DICE + 'Surprise again'; }
   }
 }
 
@@ -1785,9 +1937,9 @@ function renderSuggestList(results, countryName) {
       const isMatch = countryFieldMatches(r.countryField, countryName);
       countryBadge = isMatch
         ? ' · <span class="suggest-country suggest-country-match">' + escapeHtml(r.countryField) + '</span>'
-        : ' · <span class="suggest-country suggest-country-mismatch">⚠ ' + escapeHtml(r.countryField) + ' (not ' + escapeHtml(countryName) + ')</span>';
+        : ' · <span class="suggest-country suggest-country-mismatch">' + escapeHtml(r.countryField) + ' (not ' + escapeHtml(countryName) + ')</span>';
     } else {
-      countryBadge = ' · <span class="suggest-country suggest-country-unknown">❔ country unverified</span>';
+      countryBadge = ' · <span class="suggest-country suggest-country-unknown">Country unverified</span>';
     }
     return '<div class="suggest-item" onclick="pickSuggestion(' + i + ')">' +
       (r.posterUrl ? '<img class="suggest-thumb" src="' + escapeAttr(r.posterUrl) + '" onerror="this.remove()">' : '<div class="suggest-thumb"></div>') +
@@ -1911,7 +2063,7 @@ async function saveMovie(evt, code, editId) {
   if (alreadyInThisCountry) {
     const el = document.getElementById('dup-warning');
     if (el) {
-      el.textContent = '⚠ "' + title + '" is already on ' + (COUNTRY_NAMES[code] || code) + '\u2019s list — pick a different title.';
+      el.textContent = '\u201c' + title + '\u201d is already on ' + (COUNTRY_NAMES[code] || code) + '\u2019s list. Pick a different title.';
       el.style.display = 'block';
     }
     return false;
@@ -1938,7 +2090,7 @@ async function saveMovie(evt, code, editId) {
     if (prevData) overrides[code] = prevData; else delete overrides[code];
     if (wasRemoved) removed[code] = true;
     const el = document.getElementById('dup-warning');
-    if (el) { el.textContent = '\u26a0 ' + STORAGE_FULL_MSG; el.style.display = 'block'; }
+    if (el) { el.textContent = STORAGE_FULL_MSG; el.style.display = 'block'; }
     return false;
   }
   paintMap();
@@ -1988,19 +2140,44 @@ async function removeMovie(code, movieId) {
 
 /* ---------------- Map zoom & pan ---------------- */
 
-const BASE_VB = { x: 30.767, y: 241.591, w: 784.077, h: 458.627 };
-let vb = { x: BASE_VB.x, y: BASE_VB.y, w: BASE_VB.w, h: BASE_VB.h };
+// WORLD is the map artwork's own extent. BASE_VB is the starting view: WORLD reshaped to the
+// map element's aspect ratio, so the viewBox always fills the element exactly (no letterboxing,
+// which also keeps screenToSvg exact). On tall phone screens the base view crops the sides a
+// little so countries are bigger; panning reaches the rest.
+const WORLD = { x: 30.767, y: 241.591, w: 784.077, h: 458.627 };
+const PORTRAIT_MIN_WORLD_FRACTION = 0.62; // portrait base view shows at least 62% of the world's width
+let BASE_VB = { ...WORLD };
+let vb = { ...WORLD };
 const MIN_SCALE = 1;
 const MAX_SCALE = 8;
 
 function clampNum(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
-function clampPan() {
-  const maxX = BASE_VB.x + BASE_VB.w - vb.w;
-  const maxY = BASE_VB.y + BASE_VB.h - vb.h;
-  vb.x = clampNum(vb.x, BASE_VB.x, Math.max(BASE_VB.x, maxX));
-  vb.y = clampNum(vb.y, BASE_VB.y, Math.max(BASE_VB.y, maxY));
+function computeBaseVb() {
+  const rect = document.getElementById('map-svg').getBoundingClientRect();
+  if (!rect.width || !rect.height) return null; // hidden (list view)
+  const elAR = rect.width / rect.height;
+  const worldAR = WORLD.w / WORLD.h;
+  let w, h;
+  if (elAR >= worldAR) { h = WORLD.h; w = h * elAR; }          // wide: full height, ocean at the sides
+  else {                                                       // tall: crop the sides, ocean above/below
+    w = Math.max(WORLD.h * elAR, WORLD.w * PORTRAIT_MIN_WORLD_FRACTION);
+    h = w / elAR;
+  }
+  return { x: WORLD.x + (WORLD.w - w) / 2, y: WORLD.y + (WORLD.h - h) / 2, w, h };
 }
+
+// Keep a view inside the union of WORLD and BASE_VB; a view wider/taller than that is centred.
+function clampVb(v) {
+  const x0 = Math.min(WORLD.x, BASE_VB.x), x1 = Math.max(WORLD.x + WORLD.w, BASE_VB.x + BASE_VB.w);
+  const y0 = Math.min(WORLD.y, BASE_VB.y), y1 = Math.max(WORLD.y + WORLD.h, BASE_VB.y + BASE_VB.h);
+  const out = { ...v };
+  out.x = v.w >= x1 - x0 ? (x0 + x1 - v.w) / 2 : clampNum(v.x, x0, x1 - v.w);
+  out.y = v.h >= y1 - y0 ? (y0 + y1 - v.h) / 2 : clampNum(v.y, y0, y1 - v.h);
+  return out;
+}
+
+function clampPan() { vb = clampVb(vb); }
 
 function applyViewBox() {
   const svg = document.getElementById('map-svg');
@@ -2008,6 +2185,22 @@ function applyViewBox() {
 }
 
 function currentScale() { return BASE_VB.w / vb.w; }
+
+// Fit BASE_VB to the element, keeping the current zoom level and centre (runs on load and resize).
+function fitMapToElement() {
+  const next = computeBaseVb();
+  if (!next) return;
+  const scale = currentScale();
+  const cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2;
+  const wasBase = Math.abs(scale - 1) < 1e-6;
+  BASE_VB = next;
+  if (wasBase) { vb = { ...BASE_VB }; }
+  else {
+    const w = BASE_VB.w / scale, h = BASE_VB.h / scale;
+    vb = clampVb({ x: cx - w / 2, y: cy - h / 2, w, h });
+  }
+  applyViewBox();
+}
 
 function screenToSvg(clientX, clientY) {
   const svg = document.getElementById('map-svg');
@@ -2017,27 +2210,71 @@ function screenToSvg(clientX, clientY) {
   return { x: vb.x + relX * vb.w, y: vb.y + relY * vb.h };
 }
 
-function zoomAt(factor, cx, cy) {
-  const newScale = clampNum(currentScale() * factor, MIN_SCALE, MAX_SCALE);
+// The view after zooming by `factor` around SVG point (cx, cy), starting from view `from`.
+function zoomedVb(from, factor, cx, cy) {
+  const newScale = clampNum((BASE_VB.w / from.w) * factor, MIN_SCALE, MAX_SCALE);
   const newW = BASE_VB.w / newScale;
   const newH = BASE_VB.h / newScale;
-  const relX = (cx - vb.x) / vb.w;
-  const relY = (cy - vb.y) / vb.h;
-  vb.x = cx - relX * newW;
-  vb.y = cy - relY * newH;
-  vb.w = newW;
-  vb.h = newH;
-  clampPan();
+  const relX = (cx - from.x) / from.w;
+  const relY = (cy - from.y) / from.h;
+  return clampVb({ x: cx - relX * newW, y: cy - relY * newH, w: newW, h: newH });
+}
+
+function zoomAt(factor, cx, cy) {
+  cancelMapAnimation();
+  vb = zoomedVb(vb, factor, cx, cy);
   applyViewBox();
+}
+
+// Short eased viewBox tween for button/search/reset zooms (not for wheel or pinch, which track
+// the input directly). Always starts from the current view, so it can be interrupted by any
+// pan, pinch or wheel, which call cancelMapAnimation() and continue from where it stopped.
+let mapAnimFrame = null;
+function cancelMapAnimation() {
+  if (mapAnimFrame) cancelAnimationFrame(mapAnimFrame);
+  mapAnimFrame = null;
+}
+function animateViewBoxTo(target, duration) {
+  cancelMapAnimation();
+  target = clampVb(target);
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    vb = target; applyViewBox(); return;
+  }
+  const from = { ...vb };
+  const start = performance.now();
+  duration = duration || 280;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const k = easeOut(t);
+    vb = {
+      x: from.x + (target.x - from.x) * k, y: from.y + (target.y - from.y) * k,
+      w: from.w + (target.w - from.w) * k, h: from.h + (target.h - from.h) * k
+    };
+    applyViewBox();
+    mapAnimFrame = t < 1 ? requestAnimationFrame(step) : null;
+  };
+  mapAnimFrame = requestAnimationFrame(step);
 }
 
 function zoomButton(factor) {
-  zoomAt(factor, vb.x + vb.w / 2, vb.y + vb.h / 2);
+  animateViewBoxTo(zoomedVb(vb, factor, vb.x + vb.w / 2, vb.y + vb.h / 2), 220);
 }
 
 function resetMapView() {
-  vb = { x: BASE_VB.x, y: BASE_VB.y, w: BASE_VB.w, h: BASE_VB.h };
-  applyViewBox();
+  animateViewBoxTo({ ...BASE_VB });
+}
+
+// Frame a country: centre its bounding box with some margin, never zooming past MAX_SCALE.
+function zoomToCountry(code) {
+  const el = document.querySelector('#map-svg [id="' + CSS.escape(code) + '"]');
+  if (!el || !el.getBBox) return;
+  const bb = el.getBBox();
+  const ar = BASE_VB.w / BASE_VB.h;
+  let w = Math.max(bb.width * 1.8, bb.height * 1.8 * ar);
+  w = clampNum(w, BASE_VB.w / MAX_SCALE, BASE_VB.w);
+  const h = w / ar;
+  animateViewBoxTo({ x: bb.x + bb.width / 2 - w / 2, y: bb.y + bb.height / 2 - h / 2, w, h }, 360);
 }
 
 let isPanning = false;
@@ -2050,9 +2287,12 @@ let pinchCenter = null;
 
 function setupMapZoomPan() {
   const svg = document.getElementById('map-svg');
+  fitMapToElement();
+  if (window.ResizeObserver) new ResizeObserver(() => fitMapToElement()).observe(svg);
 
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
+    cancelMapAnimation();
     const pt = screenToSvg(e.clientX, e.clientY);
     const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
     zoomAt(factor, pt.x, pt.y);
@@ -2065,6 +2305,7 @@ function setupMapZoomPan() {
 
   svg.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
+    cancelMapAnimation();
     isPanning = true; dragMoved = false;
     panStart = { x: e.clientX, y: e.clientY };
     vbStart = { ...vb };
@@ -2084,6 +2325,7 @@ function setupMapZoomPan() {
   window.addEventListener('mouseup', () => { isPanning = false; svg.classList.remove('panning'); });
 
   svg.addEventListener('touchstart', (e) => {
+    cancelMapAnimation();
     if (e.touches.length === 1) {
       isPanning = true; dragMoved = false;
       panStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -2144,32 +2386,54 @@ function setupMapEvents() {
   svg.addEventListener('mousemove', (e) => {
     const target = e.target.closest('[id]');
     const label = document.getElementById('hover-name');
-    label.textContent = (target && COUNTRY_NAMES[target.id]) ? COUNTRY_NAMES[target.id] : '\u00a0';
+    label.textContent = (target && COUNTRY_NAMES[target.id]) ? COUNTRY_NAMES[target.id] : '';
   });
-  svg.addEventListener('mouseleave', () => { document.getElementById('hover-name').textContent = '\u00a0'; });
+  svg.addEventListener('mouseleave', () => { document.getElementById('hover-name').textContent = ''; });
   setupMapZoomPan();
+}
+
+let searchTargetCode = null;
+function setSearchTarget(code) {
+  if (searchTargetCode === code) return;
+  const svg = document.getElementById('map-svg');
+  if (searchTargetCode) {
+    const prev = svg.querySelector('[id="' + CSS.escape(searchTargetCode) + '"]');
+    if (prev) prev.classList.remove('search-target');
+  }
+  searchTargetCode = code;
+  if (code) {
+    const el = svg.querySelector('[id="' + CSS.escape(code) + '"]');
+    if (el) el.classList.add('search-target');
+  }
 }
 
 function setupSearch() {
   const input = document.getElementById('search');
   const clearBtn = document.getElementById('search-clear');
+  const setState = (state) => {
+    input.classList.toggle('match', state === 'match');
+    input.classList.toggle('no-match', state === 'no-match');
+  };
   function tryJump(showNoMatch) {
     const q = input.value.trim().toLowerCase();
     if (clearBtn) clearBtn.style.display = input.value ? 'flex' : 'none';
     if (currentView === 'list') {
       renderListView(input.value);
-      input.style.borderColor = '';
+      setState(null);
       return;
     }
-    if (!q) { input.style.borderColor = ''; return; }
-    const match = Object.entries(COUNTRY_NAMES).find(([code, name]) => name.toLowerCase().includes(q));
+    if (!q) { setState(null); setSearchTarget(null); return; }
+    const matches = Object.entries(COUNTRY_NAMES).filter(([code, name]) => name.toLowerCase().includes(q));
+    const exact = matches.find(([code, name]) => name.toLowerCase() === q);
+    const match = exact || matches[0];
     if (match) {
-      input.style.borderColor = 'var(--gold)';
-      const svg = document.getElementById('map-svg');
-      const el = svg.querySelector('[id="' + CSS.escape(match[0]) + '"]');
-      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-    } else if (showNoMatch) {
-      input.style.borderColor = 'var(--velvet)';
+      setState('match');
+      setSearchTarget(match[0]);
+      // Frame it only once the query is unambiguous, so the map doesn't lurch on every keystroke.
+      if (exact || matches.length === 1) zoomToCountry(match[0]);
+    } else {
+      setSearchTarget(null);
+      setState(showNoMatch ? 'no-match' : null);
     }
   }
   input.addEventListener('input', () => tryJump(false));
@@ -2177,9 +2441,7 @@ function setupSearch() {
     if (e.key !== 'Enter') return;
     tryJump(true);
     if (currentView === 'list') return;
-    const q = input.value.trim().toLowerCase();
-    const match = Object.entries(COUNTRY_NAMES).find(([code, name]) => name.toLowerCase().includes(q));
-    if (match) openModal(match[0]);
+    if (searchTargetCode) { zoomToCountry(searchTargetCode); openModal(searchTargetCode); }
   });
 }
 
@@ -2187,7 +2449,8 @@ function clearSearch() {
   const input = document.getElementById('search');
   const clearBtn = document.getElementById('search-clear');
   input.value = '';
-  input.style.borderColor = '';
+  input.classList.remove('match', 'no-match');
+  setSearchTarget(null);
   if (clearBtn) clearBtn.style.display = 'none';
   if (currentView === 'list') renderListView('');
   input.focus();
