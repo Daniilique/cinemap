@@ -46,6 +46,7 @@
     --map-filled: #a8434a;
     --map-filled-line: #1b1b1b;
     --map-hover: #2d7dd2;
+    --flag-outline: rgba(0,0,0,0.4);
     --font-display: 'Segoe UI', 'Segoe UI Semibold', Tahoma, Geneva, Verdana, sans-serif;
     --font-mono: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     --radius-sm: 8px;
@@ -73,6 +74,7 @@
     --map-filled: #c0454d;
     --map-filled-line: #ffffff;
     --map-hover: #2d7dd2;
+    --flag-outline: rgba(255,255,255,0.2);
     --shadow-sm: 0 1px 3px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.25);
     --shadow-md: 0 4px 16px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.25);
     --shadow-lg: 0 16px 48px rgba(0,0,0,0.55), 0 4px 16px rgba(0,0,0,0.3);
@@ -296,6 +298,10 @@
   .modal-head-row { display:flex; align-items:flex-start; justify-content:space-between; }
   .modal-body { padding: 0 34px 30px; flex: 1; display: flex; flex-direction: column; }
   .modal-head .flag { font-size: 34px; line-height:1; }
+  /* Hairline edge so white/light flags (Japan, Poland, Indonesia…) don't melt into the background.
+     Flags are emoji glyphs (wavy on Apple), so a box-shadow/outline would frame the text box rather
+     than the flag; drop-shadow follows the glyph's actual shape and doesn't affect size or layout. */
+  .modal-head .flag, .list-flag { filter: drop-shadow(0 0 0.5px var(--flag-outline)); }
   .modal-head .country-name {
     font-family: var(--font-display);
     font-weight: 600; text-transform: uppercase; letter-spacing: .01em;
@@ -1370,19 +1376,6 @@ async function searchFilmSuggestions(query, countryName) {
 
 function flagEmoji(code) {
   if (!code || code.length !== 2) return '🎬';
-  // Belarus is special-cased: the standard flag emoji always renders the current official
-  // state flag (red/green), but this project deliberately uses the historical white-red-white
-  // flag instead — the one associated with the Belarusian pro-democracy opposition — so it's
-  // drawn as a small inline SVG rather than relying on the OS's emoji font.
-  if (code.toLowerCase() === 'by') {
-    return '<svg viewBox="0 0 3 2" width="1.3em" height="0.87em" style="vertical-align:-0.15em;" xmlns="http://www.w3.org/2000/svg"><rect width="3" height="2" fill="#ffffff"/><rect y="0.667" width="3" height="0.667" fill="#d22730"/></svg>';
-  }
-  // Russia is special-cased the same way: the standard flag emoji renders the official tricolor,
-  // but this project deliberately uses the White-Blue-White flag instead — adopted by the Russian
-  // anti-war/opposition movement since 2022, replacing the red stripe with white.
-  if (code.toLowerCase() === 'ru') {
-    return '<svg viewBox="0 0 3 2" width="1.3em" height="0.87em" style="vertical-align:-0.15em;" xmlns="http://www.w3.org/2000/svg"><rect width="3" height="2" fill="#ffffff"/><rect y="0.667" width="3" height="0.667" fill="#0072ce"/></svg>';
-  }
   const cc = code.toUpperCase();
   try { return String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))); }
   catch (e) { return '🎬'; }
@@ -2397,6 +2390,9 @@ async function exportPosterWall() {
     if (tile.flagImg) {
       const flagW = 26, flagH = Math.round(flagW * (tile.flagImg.height / tile.flagImg.width));
       ctx.drawImage(tile.flagImg, x + posterW / 2 - flagW / 2, capY + 6, flagW, flagH);
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; // hairline so light flags stand off the dark caption strip
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + posterW / 2 - flagW / 2 + 0.5, capY + 6 + 0.5, flagW - 1, flagH - 1);
       nameCenterY = capY + 6 + flagH + 15; // name sits below the flag instead of dead-center
     }
 

@@ -22,7 +22,6 @@ Think of those scratch-off travel maps people use to mark every country they've 
 - 🖼️ **Poster wall export** — download a composite image of everything you've picked, with country name and flag on each tile
 - ⬇️⬆️ **Backup/restore** — export and import your picks as a JSON file
 - 🌐 **Multi-language search** — type in Russian, Japanese, Spanish, or one of eight Indian scripts (Hindi, Bengali, Tamil, Telugu, and more) and it automatically searches the matching Wikipedia edition
-- 🏳️ **A couple of deliberate flag choices** — Belarus and Russia show the historical/opposition flags (white-red-white and white-blue-white) instead of the current official state flags
 
 ## How it works
 

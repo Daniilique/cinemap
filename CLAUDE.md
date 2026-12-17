@@ -53,4 +53,3 @@ The real `movies.jsonl.gz` is served in tests, so local DB searches use actual d
 ## Repo notes
 
 - `.agents/skills/` and `.claude/skills/` hold third-party UI/animation skills (tracked in `skills-lock.json`). They are not app code.
-- The Belarus and Russia flags (white-red-white and white-blue-white) are intentional design choices. Don't "fix" them.
