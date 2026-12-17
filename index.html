@@ -2555,11 +2555,18 @@ const TAP_SLOP_PX = 4;
 // Returns the zoom factor to apply before this tap can be trusted, or 0 if it can open now.
 function tapZoomFactor(x, y, hitCode) {
   if (currentScale() >= MAX_SCALE * 0.95) return 0;
+  // Measure each country's shape with getBBox(), not getBoundingClientRect(): Firefox's client
+  // rect includes the outline stroke, which doubles a tiny country's size, so the first tap
+  // zoomed in too little and the second zoomed again instead of opening.
+  const svgRect = document.getElementById('map-svg').getBoundingClientRect();
+  const kx = svgRect.width / vb.w, ky = svgRect.height / vb.h;
   let smallest = Infinity;
   for (const code of Object.keys(COUNTRY_NAMES)) {
     const el = mapCountryEl(code);
     if (!el) continue;
-    const r = (el.querySelector('.mainland') || el).getBoundingClientRect();
+    const b = (el.querySelector('.mainland') || el).getBBox();
+    const left = svgRect.left + (b.x - vb.x) * kx, top = svgRect.top + (b.y - vb.y) * ky;
+    const r = { left, top, right: left + b.width * kx, bottom: top + b.height * ky, width: b.width * kx, height: b.height * ky };
     const size = Math.max(r.width, r.height);
     if (!r.width || size >= TINY_COUNTRY_PX) continue;
     const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);

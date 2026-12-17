@@ -153,11 +153,7 @@ test.describe('World map', () => {
       });
     });
 
-    test('TC-06 Touch: tiny countries zoom in before opening', tc('TC-06'), async ({ app, page, browserName }) => {
-      // Known bug: Firefox's getBoundingClientRect() includes the outline stroke, so it measures
-      // Luxembourg at about twice its real size and the first tap zooms in too little: the second
-      // tap zooms again instead of opening. Fix: measure countries with getBBox() in tapZoomFactor().
-      test.fail(browserName === 'firefox', 'Known bug: in Firefox a tiny country needs three taps');
+    test('TC-06 Touch: tiny countries zoom in before opening', tc('TC-06'), async ({ app, page }) => {
       await app.open();
 
       await test.step('First tap on Luxembourg zooms in; no dialog opens', async () => {
