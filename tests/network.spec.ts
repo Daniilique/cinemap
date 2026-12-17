@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { openApp, country, WIKI_DIRECTOR } from './helpers';
+import { openApp, country, waitForMovieDb, WIKI_DIRECTOR } from './helpers';
 
 const QUERY = 'La Haine'; // exact match in the local DB, France only
 
@@ -72,10 +72,10 @@ test('search still works when Wikipedia is down', async ({ page }) => {
   await expect(hit.locator('.suggest-country-match')).toBeVisible();
 });
 
-// Documents a known bug: accented Latin titles are routed to Spanish Wikipedia
-// instead of the local database. Remove .fail once the app is fixed.
-test.fail('accented title is found in the local database', async ({ page }) => {
+// Accented Latin titles are detected as Spanish but must still search the local database.
+test('accented title is found in the local database', async ({ page }) => {
   await openApp(page);
+  await waitForMovieDb(page);
   await openAddForm(page, 'fr');
 
   await page.locator('#f-title').fill('Amélie');

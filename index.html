@@ -23,12 +23,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="CINEMAP — a film for every country">
 <meta property="og:description" content="Build your personal movie map: pick one film to represent every country in the world, star your favorites, and fill in the whole map.">
-<meta property="og:image" content="https://daniilique.github.io/cinemap/og-image.png">
 <meta property="og:url" content="https://daniilique.github.io/cinemap/">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="CINEMAP — a film for every country">
 <meta name="twitter:description" content="Build your personal movie map: pick one film to represent every country in the world, star your favorites, and fill in the whole map.">
-<meta name="twitter:image" content="https://daniilique.github.io/cinemap/og-image.png">
 <style>
   /* ===================== THEME VARIABLES (light theme = default) ===================== */
   :root {
@@ -328,8 +326,9 @@
 
   /* --- Add-film button (view mode) --- */
   .btn-row { display:flex; gap:8px; margin-top: auto; padding-top: 16px; }
-  .btn-row button {
-    flex:1; font-family: var(--font-mono); font-size: 11px; letter-spacing:.1em; text-transform:uppercase; font-weight: 600;
+  .btn-row button { flex:1; }
+  .btn-primary, .btn-secondary {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing:.1em; text-transform:uppercase; font-weight: 600;
     padding: 12px; cursor:pointer; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); transition: all .15s ease;
   }
   .btn-primary { background: var(--gold); color:#fff; border:none; }
@@ -1048,11 +1047,33 @@ async function fetchImageAsDataUrl(url) {
   });
 }
 
+// Embedded posters live in localStorage (~5 MB for everything), so shrink them to thumbnail size
+// before storing. 185px wide is enough for the modal (190px) and the poster-wall export (160px).
+const POSTER_EMBED_WIDTH = 185;
+const POSTER_EMBED_QUALITY = 0.8;
+
+async function downscalePosterDataUrl(dataUrl) {
+  try {
+    const img = await loadImageEl(dataUrl);
+    if (!img.naturalWidth || img.naturalWidth <= POSTER_EMBED_WIDTH) return dataUrl; // never upscale
+    const canvas = document.createElement('canvas');
+    canvas.width = POSTER_EMBED_WIDTH;
+    canvas.height = Math.round(img.naturalHeight * (POSTER_EMBED_WIDTH / img.naturalWidth));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const small = canvas.toDataURL('image/jpeg', POSTER_EMBED_QUALITY);
+    return small.length < dataUrl.length ? small : dataUrl;
+  } catch (e) {
+    return dataUrl; // couldn't decode or draw it: keep the original embed
+  }
+}
+
 async function posterDataUrl(rawUrl) {
   if (!rawUrl) return '';
-  try { return await fetchImageAsDataUrl(rawUrl); }
+  try { return await downscalePosterDataUrl(await fetchImageAsDataUrl(rawUrl)); }
   catch (e) { return rawUrl; } // fall back to hotlink, no CORS needed for plain <img>
 }
+
+const STORAGE_FULL_MSG = 'Couldn\u2019t save: this browser\u2019s storage is full. Export your picks as a backup, then remove some films or posters.';
 
 async function omdbSearchTitles(query, key) {
   const url = 'https://www.omdbapi.com/?apikey=' + encodeURIComponent(key) + '&s=' + encodeURIComponent(query) + '&type=movie';
@@ -1195,8 +1216,18 @@ function looksLikeFilmPage(summary, lang) {
 // Remembers the last title shown so a reroll doesn't just repeat it when there's another option.
 let lastSurpriseTitle = null;
 
+// Per-country pools, built on first use (one pass over the DB) and reused for every reroll.
+const localPoolCache = new Map();
+function localPoolFor(countryName) {
+  const key = countryName + '|' + MOVIE_DB.length; // DB length changes if it (re)loads
+  if (!localPoolCache.has(key)) {
+    localPoolCache.set(key, MOVIE_DB.filter(row => (row.countries || []).some(c => countryStringsMatch(c, countryName))));
+  }
+  return localPoolCache.get(key);
+}
+
 function pickRandomLocalFilm(countryName) {
-  const pool = MOVIE_DB.filter(row => (row.countries || []).some(c => countryStringsMatch(c, countryName)));
+  const pool = localPoolFor(countryName);
   if (!pool.length) return null;
   let candidates = pool;
   if (lastSurpriseTitle && pool.length > 1) {
@@ -1269,7 +1300,9 @@ async function suggestRandomFilm(countryName) {
 async function searchFilmSuggestions(query, countryName) {
   const lang = detectQueryLang(query);
 
-  if (lang === 'en' && MOVIE_DB.length) {
+  // Accented Latin ("Amélie") is detected as 'es', but it's still Latin script, so the local
+  // database gets first try; Spanish Wikipedia is only the fallback when it has no hits.
+  if ((lang === 'en' || lang === 'es') && MOVIE_DB.length) {
     const localResults = searchLocalMovieDb(query, countryName, 4);
     if (localResults.length) {
       const key = await getOmdbKey();
@@ -1311,10 +1344,9 @@ async function searchFilmSuggestions(query, countryName) {
       }));
       let results = settled.filter(s => s.status === 'fulfilled').map(s => s.value);
       if (countryName) {
-        const needle = countryName.toLowerCase();
         results.sort((a, b) => {
-          const aMatch = a.countryField.toLowerCase().includes(needle) ? 1 : 0;
-          const bMatch = b.countryField.toLowerCase().includes(needle) ? 1 : 0;
+          const aMatch = countryFieldMatches(a.countryField, countryName) ? 1 : 0;
+          const bMatch = countryFieldMatches(b.countryField, countryName) ? 1 : 0;
           return bMatch - aMatch; // country-matching results float to the top, order otherwise preserved
         });
       }
@@ -1754,11 +1786,10 @@ function renderSuggestList(results, countryName) {
     window.lastSuggestResults = [];
     return;
   }
-  const needle = (countryName || '').toLowerCase();
   dropdown.innerHTML = results.map((r, i) => {
     let countryBadge = '';
     if (r.countryField) {
-      const isMatch = needle && r.countryField.toLowerCase().includes(needle);
+      const isMatch = countryFieldMatches(r.countryField, countryName);
       countryBadge = isMatch
         ? ' · <span class="suggest-country suggest-country-match">' + escapeHtml(r.countryField) + '</span>'
         : ' · <span class="suggest-country suggest-country-mismatch">⚠ ' + escapeHtml(r.countryField) + ' (not ' + escapeHtml(countryName) + ')</span>';
@@ -1805,6 +1836,8 @@ function handleTitleKeydown(e) {
       pickSuggestion(suggestHighlightIndex);
     } // otherwise let the form submit normally with whatever's typed
   } else if (e.key === 'Escape') {
+    // Esc with the dropdown open only closes the dropdown, not the whole modal.
+    if (dropdown && dropdown.style.display !== 'none') e.stopPropagation();
     if (dropdown) dropdown.style.display = 'none';
     suggestHighlightIndex = -1;
   }
@@ -1834,7 +1867,7 @@ function onTitleInput() {
     ru: 'Russian Wikipedia', ja: 'Japanese Wikipedia', es: 'Spanish Wikipedia',
     hi: 'Hindi Wikipedia', bn: 'Bengali Wikipedia', pa: 'Punjabi Wikipedia', gu: 'Gujarati Wikipedia',
     ta: 'Tamil Wikipedia', te: 'Telugu Wikipedia', kn: 'Kannada Wikipedia', ml: 'Malayalam Wikipedia'
-  }[lang];
+  }[lang === 'es' && MOVIE_DB.length ? '' : lang];
   dropdown.innerHTML = '<div class="suggest-status">Searching' + (langLabel ? ' ' + langLabel : '') + '…</div>';
   const myRequestId = ++suggestRequestId;
   suggestDebounceTimer = setTimeout(() => runSuggestSearch(query, myRequestId), 450);
@@ -1893,6 +1926,8 @@ async function saveMovie(evt, code, editId) {
 
   const extra = window.pendingExtra || { year: '', director: '', posterUrl: '' };
   const entryFields = { title, year: extra.year || '', director: extra.director || '', posterUrl: extra.posterUrl || '' };
+  const prevData = overrides[code] ? JSON.parse(JSON.stringify(overrides[code])) : null;
+  const wasRemoved = !!removed[code];
 
   if (editId) {
     const idx = data.movies.findIndex(m => m.id === editId);
@@ -1905,7 +1940,14 @@ async function saveMovie(evt, code, editId) {
   }
   overrides[code] = data;
   delete removed[code];
-  await storageSet('movie:' + code, JSON.stringify(data));
+  if (!(await storageSet('movie:' + code, JSON.stringify(data)))) {
+    // Roll back so the map never shows a pick that won't survive a reload.
+    if (prevData) overrides[code] = prevData; else delete overrides[code];
+    if (wasRemoved) removed[code] = true;
+    const el = document.getElementById('dup-warning');
+    if (el) { el.textContent = '\u26a0 ' + STORAGE_FULL_MSG; el.style.display = 'block'; }
+    return false;
+  }
   paintMap();
   renderView(code); // back to the country's list — lets you add several in a row without reopening
   return false;
@@ -1914,8 +1956,13 @@ async function saveMovie(evt, code, editId) {
 async function setFavoriteMovie(code, movieId) {
   const data = overrides[code];
   if (!data) return;
+  const prevFavoriteId = data.favoriteId;
   data.favoriteId = movieId;
-  await storageSet('movie:' + code, JSON.stringify(data));
+  if (!(await storageSet('movie:' + code, JSON.stringify(data)))) {
+    data.favoriteId = prevFavoriteId;
+    alert(STORAGE_FULL_MSG);
+    return;
+  }
   paintMap();
   renderView(code);
 }
@@ -1923,6 +1970,7 @@ async function setFavoriteMovie(code, movieId) {
 async function removeMovie(code, movieId) {
   const data = overrides[code];
   if (!data) return;
+  const prevData = JSON.parse(JSON.stringify(data));
   data.movies = data.movies.filter(m => m.id !== movieId);
   if (data.favoriteId === movieId) {
     data.favoriteId = data.movies.length ? data.movies[0].id : null;
@@ -1933,7 +1981,11 @@ async function removeMovie(code, movieId) {
     await storageDelete('movie:' + code);
   } else {
     overrides[code] = data;
-    await storageSet('movie:' + code, JSON.stringify(data));
+    if (!(await storageSet('movie:' + code, JSON.stringify(data)))) {
+      overrides[code] = prevData;
+      alert(STORAGE_FULL_MSG);
+      return;
+    }
   }
   paintMap();
   renderView(code);
@@ -2207,13 +2259,21 @@ async function importPicksJSON(event) {
       '? This will overwrite any existing picks for those countries.');
     if (!proceed) return;
 
+    const failed = [];
     for (const code of codes) {
-      overrides[code] = normalizedByCode[code];
-      delete removed[code];
-      await storageSet('movie:' + code, JSON.stringify(normalizedByCode[code]));
+      if (await storageSet('movie:' + code, JSON.stringify(normalizedByCode[code]))) {
+        overrides[code] = normalizedByCode[code];
+        delete removed[code];
+      } else {
+        failed.push(COUNTRY_NAMES[code]);
+      }
     }
     paintMap();
     if (currentView === 'list') renderListView();
+    if (failed.length) {
+      alert(STORAGE_FULL_MSG + '\n\nNot imported (' + failed.length + '): ' + failed.join(', '));
+      return;
+    }
     alert('Imported ' + filmCount + ' film' + (filmCount === 1 ? '' : 's') + ' across ' + codes.length + ' countr' + (codes.length === 1 ? 'y' : 'ies') + '.');
   } catch (e) {
     console.error('Import failed', e);
@@ -2411,14 +2471,62 @@ async function loadMovieDatabase() {
   }
 }
 
-// A TMDb country string ("United States of America") and our own country name ("United States")
-// rarely match exactly, so this checks substring inclusion in both directions — covers most real
-// cases (longer official names containing the shorter common name, or vice versa) without needing
-// a full alias table for every country-naming discrepancy.
+// Our country name (COUNTRY_NAMES) → the other names TMDB (and OMDb) use for the same country.
+// Matching is exact against this set: substring matching made Niger match Nigeria, Oman match
+// Romania, Guinea match Papua New Guinea, and so on. Names that are already identical need no entry.
+// TMDB has a single "Congo" with no separate DR Congo, so both Congos map to it.
+// TMDB has no Somaliland, so it maps to Somalia.
+const COUNTRY_ALIASES = {
+  'Brunei': ['Brunei Darussalam'],
+  'Congo': ['Republic of the Congo'],
+  'DR Congo': ['Congo', 'Democratic Republic of the Congo', 'Congo, The Democratic Republic of the'],
+  'Cote d\'Ivoire': ['Ivory Coast'],
+  'Czech Republic': ['Czechia'],
+  'Eswatini': ['Swaziland'],
+  'Kyrgyzstan': ['Kyrgyz Republic'],
+  'Laos': ['Lao People\'s Democratic Republic'],
+  'Libya': ['Libyan Arab Jamahiriya'],
+  'Myanmar': ['Burma'],
+  'North Macedonia': ['Macedonia', 'Republic of North Macedonia'],
+  'Palestine': ['Palestinian Territory', 'State of Palestine'],
+  'Russia': ['Russian Federation'],
+  'Somaliland': ['Somalia'],
+  'Syria': ['Syrian Arab Republic'],
+  'United Kingdom': ['UK', 'Northern Ireland'],
+  'United States': ['United States of America', 'USA']
+};
+
+// Case-, accent- and whitespace-insensitive form, so "Cote D'Ivoire" equals "Côte d'Ivoire".
+const normCountryCache = new Map(); // only ~250 distinct country strings exist, so this stays tiny
+function normCountry(s) {
+  s = String(s || '');
+  let n = normCountryCache.get(s);
+  if (n === undefined) {
+    n = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\u2018\u2019]/g, '\'').toLowerCase().replace(/\s+/g, ' ').trim();
+    normCountryCache.set(s, n);
+  }
+  return n;
+}
+
+const COUNTRY_MATCH_SETS = {};
+for (const name of Object.values(COUNTRY_NAMES)) {
+  COUNTRY_MATCH_SETS[normCountry(name)] = new Set([name].concat(COUNTRY_ALIASES[name] || []).map(normCountry));
+}
+
+// True when a TMDB/OMDb country string (a) names the same country as one of our names (b).
+// Symmetric, so argument order doesn't matter.
 function countryStringsMatch(a, b) {
   if (!a || !b) return false;
-  const x = a.toLowerCase(), y = b.toLowerCase();
-  return x.includes(y) || y.includes(x);
+  const x = normCountry(a), y = normCountry(b);
+  if (x === y) return true;
+  return !!((COUNTRY_MATCH_SETS[y] && COUNTRY_MATCH_SETS[y].has(x)) ||
+            (COUNTRY_MATCH_SETS[x] && COUNTRY_MATCH_SETS[x].has(y)));
+}
+
+// OMDb and our search results carry a comma-separated country list ("France, Belgium").
+function countryFieldMatches(field, countryName) {
+  return !!field && !!countryName && field.split(',').some(c => countryStringsMatch(c, countryName));
 }
 
 // Searches the local database: exact title matches first, then prefix matches, then
